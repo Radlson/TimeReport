@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1f3a32" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231f4d3a'/><text x='16' y='22' text-anchor='middle' font-size='16' fill='white'>A</text></svg>" />
+    <title>Arbetstid</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="gate" class="gate">
+      <form id="gate-form" class="gate-card">
+        <p class="eyebrow">Personlig tidrapport</p>
+        <h1>Arbetstid</h1>
+        <p id="gate-lead" class="lead">Logga in med ditt lösenord.</p>
+        <label class="field">
+          <span>Lösenord</span>
+          <input id="password" name="password" type="password" autocomplete="current-password" required minlength="8" />
+        </label>
+        <label id="confirm-wrap" class="field" hidden>
+          <span>Bekräfta lösenord</span>
+          <input id="password-confirm" name="password-confirm" type="password" autocomplete="new-password" minlength="8" />
+        </label>
+        <p id="gate-error" class="error" hidden></p>
+        <button id="gate-submit" type="submit">Logga in</button>
+      </form>
+    </div>
+
+    <div id="app" class="app" hidden>
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Europe/Stockholm</p>
+          <h1>Arbetstid</h1>
+        </div>
+        <div class="balance-chip" id="balance-chip">
+          <span>Saldo</span>
+          <strong id="balance-value">0 min</strong>
+        </div>
+        <button type="button" class="ghost" id="logout">Logga ut</button>
+      </header>
+
+      <main class="layout">
+        <section class="panel today-panel">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow" id="today-kicker">Idag</p>
+              <h2 id="today-title">–</h2>
+            </div>
+            <p id="day-badge" class="badge"></p>
+          </div>
+
+          <p id="live-status" class="live-status">Inte instämplad</p>
+          <p id="live-worked" class="live-worked">0 min</p>
+
+          <div class="clock-row">
+            <button type="button" id="clock-btn" class="clock-btn">Stämpla in</button>
+          </div>
+
+          <dl class="times">
+            <div>
+              <dt>In</dt>
+              <dd id="clock-in-label">–</dd>
+            </div>
+            <div>
+              <dt>Ut</dt>
+              <dd id="clock-out-label">–</dd>
+            </div>
+          </dl>
+
+          <div class="lunch-block">
+            <div class="panel-head compact">
+              <h3>Lunch idag</h3>
+              <span id="lunch-source" class="muted"></span>
+            </div>
+            <div class="chip-row" id="lunch-chips">
+              <button type="button" data-lunch="0">0</button>
+              <button type="button" data-lunch="30">30</button>
+              <button type="button" data-lunch="45">45</button>
+              <button type="button" data-lunch="60">60</button>
+            </div>
+            <label class="inline-field">
+              <span>Minuter</span>
+              <input id="lunch-today" type="number" min="0" max="240" step="5" />
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Anteckning</span>
+            <textarea id="today-notes" rows="2" placeholder="Valfritt"></textarea>
+          </label>
+          <button type="button" class="secondary" id="save-today">Spara dagen</button>
+        </section>
+
+        <section class="panel overview-panel">
+          <div class="stats">
+            <article>
+              <p class="eyebrow">Arbetat</p>
+              <strong id="stat-worked">0 min</strong>
+            </article>
+            <article>
+              <p class="eyebrow">Förväntat</p>
+              <strong id="stat-expected">0 min</strong>
+            </article>
+            <article>
+              <p class="eyebrow">Veckan</p>
+              <strong id="stat-week">0 min</strong>
+            </article>
+          </div>
+          <p class="muted" id="balance-help">
+            Saldot räknas från 27 december 2026: arbetad tid minus förväntad tid. Helger och röda dagar förväntar 0 timmar.
+          </p>
+          <ol id="week-list" class="week-list"></ol>
+        </section>
+
+        <section class="panel calendar-panel">
+          <div class="panel-head">
+            <h2>Kalender</h2>
+            <div class="month-nav">
+              <button type="button" class="ghost" id="prev-month" aria-label="Föregående månad">‹</button>
+              <strong id="month-label"></strong>
+              <button type="button" class="ghost" id="next-month" aria-label="Nästa månad">›</button>
+            </div>
+          </div>
+          <div class="calendar-weekdays" aria-hidden="true">
+            <span>Mån</span><span>Tis</span><span>Ons</span><span>Tor</span><span>Fre</span><span>Lör</span><span>Sön</span>
+          </div>
+          <div id="calendar-grid" class="calendar-grid"></div>
+        </section>
+
+        <section class="panel settings-panel">
+          <h2>Inställningar</h2>
+          <form id="settings-form" class="settings-form">
+            <label class="field">
+              <span>Veckotimmar</span>
+              <input id="weekly-hours" type="number" min="1" max="80" step="0.5" />
+            </label>
+            <label class="field">
+              <span>Förväntat per vardag (timmar)</span>
+              <input id="weekday-hours" type="number" min="1" max="24" step="0.25" />
+            </label>
+            <label class="field">
+              <span>Lunchstandard (minuter)</span>
+              <input id="lunch-default" type="number" min="0" max="240" step="5" />
+            </label>
+            <label class="field">
+              <span>Spårning från</span>
+              <input id="tracking-start" type="date" />
+            </label>
+            <p class="muted">Tidszon: Europe/Stockholm. Röda dagar följer Lag (1989:253). Aftnar som julafton räknas som vanliga vardagar om de inte infaller på helg.</p>
+            <button type="submit">Spara inställningar</button>
+          </form>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="edit-dialog" class="edit-dialog">
+      <form method="dialog" id="edit-form">
+        <h2 id="edit-title">Redigera dag</h2>
+        <p id="edit-kind" class="muted"></p>
+        <label class="field">
+          <span>In</span>
+          <input id="edit-in" type="time" />
+        </label>
+        <label class="field">
+          <span>Ut</span>
+          <input id="edit-out" type="time" />
+        </label>
+        <label class="field">
+          <span>Lunch (minuter)</span>
+          <input id="edit-lunch" type="number" min="0" max="240" step="5" />
+        </label>
+        <label class="field">
+          <span>Anteckning</span>
+          <textarea id="edit-notes" rows="2"></textarea>
+        </label>
+        <p id="edit-error" class="error" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" class="ghost" id="edit-delete">Ta bort</button>
+          <button type="button" class="secondary" id="edit-cancel">Avbryt</button>
+          <button type="submit" value="save">Spara</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
