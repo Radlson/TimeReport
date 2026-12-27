@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#1f3a32" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231f4d3a'/><text x='16' y='22' text-anchor='middle' font-size='16' fill='white'>A</text></svg>" />
     <title>Arbetstid</title>
-    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./styles.css?v=20261228-1" />
   </head>
   <body>
     <div id="gate" class="gate">
@@ -180,6 +180,29 @@
       </form>
     </dialog>
 
-    <script type="module" src="./app.js"></script>
+    <script type="module">
+      const showBootError = (message) => {
+        const gate = document.getElementById("gate");
+        const err = document.getElementById("gate-error");
+        if (gate) gate.hidden = false;
+        if (err) {
+          err.hidden = false;
+          err.textContent = message;
+        }
+      };
+      try {
+        await import("./app.js?v=20261228-1");
+      } catch (error) {
+        console.error(error);
+        const stale =
+          error?.message?.includes("does not provide an export") ||
+          error?.message?.includes("Failed to fetch dynamically imported module");
+        showBootError(
+          stale
+            ? "Ny version finns — ladda om med hård uppdatering (Ctrl+Shift+R eller töm webbplatsens cache)."
+            : "Kunde inte ladda appen. Ladda om sidan och försök igen.",
+        );
+      }
+    </script>
   </body>
 </html>

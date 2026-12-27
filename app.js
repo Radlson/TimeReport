@@ -1,6 +1,6 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm";
-import { OWNER_EMAIL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config.js";
-import { addDays, weekdayUtc, ymd } from "./holidays.js";
+import { OWNER_EMAIL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config.js?v=20261228-1";
+import { addDays, weekdayUtc, ymd } from "./holidays.js?v=20261228-1";
 import {
   autoClockOutIso,
   dayIntervals,
@@ -22,7 +22,11 @@ import {
   todayInStockholm,
   weekBounds,
   workedMinutes,
-} from "./calc.js";
+} from "./calc.js?v=20261228-1";
+
+function bind(node, event, handler, options) {
+  if (node) node.addEventListener(event, handler, options);
+}
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
@@ -263,6 +267,7 @@ async function closeOpenInterval(workDate) {
 }
 
 function renderIntervalList(container, entry, now, { compact = false } = {}) {
+  if (!container) return;
   const intervals = sortIntervals(dayIntervals(entry));
   container.innerHTML = "";
   if (!intervals.length) {
@@ -562,7 +567,7 @@ async function bootApp() {
   renderApp();
 }
 
-els.gateForm.addEventListener("submit", async (event) => {
+bind(els.gateForm, "submit", async (event) => {
   event.preventDefault();
   showError(els.gateError, "");
   const password = els.password.value;
@@ -584,7 +589,7 @@ els.gateForm.addEventListener("submit", async (event) => {
   }
 });
 
-els.logout.addEventListener("click", async () => {
+bind(els.logout, "click", async () => {
   await supabase.auth.signOut();
   state.session = null;
   state.settings = null;
@@ -595,7 +600,7 @@ els.logout.addEventListener("click", async () => {
   renderGate();
 });
 
-els.clockBtn.addEventListener("click", async () => {
+bind(els.clockBtn, "click", async () => {
   const today = todayInStockholm();
   try {
     const active = openInterval(todayEntry());
@@ -611,7 +616,7 @@ els.clockBtn.addEventListener("click", async () => {
   }
 });
 
-els.lunchChips.addEventListener("click", async (event) => {
+bind(els.lunchChips, "click", async (event) => {
   const button = event.target.closest("button[data-lunch]");
   if (!button) return;
   try {
@@ -621,7 +626,7 @@ els.lunchChips.addEventListener("click", async (event) => {
   }
 });
 
-els.lunchToday.addEventListener("change", async () => {
+bind(els.lunchToday, "change", async () => {
   try {
     await saveLunch(Number(els.lunchToday.value || 0), true);
   } catch (error) {
@@ -629,7 +634,7 @@ els.lunchToday.addEventListener("change", async () => {
   }
 });
 
-els.saveToday.addEventListener("click", async () => {
+bind(els.saveToday, "click", async () => {
   try {
     await updateDayMeta(todayInStockholm(), {
       notes: els.todayNotes.value || null,
@@ -642,21 +647,21 @@ els.saveToday.addEventListener("click", async () => {
   }
 });
 
-els.prevMonth.addEventListener("click", () => {
+bind(els.prevMonth, "click", () => {
   const [year, month] = state.monthCursor.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 2, 1));
   state.monthCursor = `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
   renderCalendar(new Date());
 });
 
-els.nextMonth.addEventListener("click", () => {
+bind(els.nextMonth, "click", () => {
   const [year, month] = state.monthCursor.split("-").map(Number);
   const date = new Date(Date.UTC(year, month, 1));
   state.monthCursor = `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
   renderCalendar(new Date());
 });
 
-els.settingsForm.addEventListener("submit", async (event) => {
+bind(els.settingsForm, "submit", async (event) => {
   event.preventDefault();
   const nextDefault = Number(els.lunchDefault.value);
   const { data, error } = await supabase
@@ -682,14 +687,14 @@ els.settingsForm.addEventListener("submit", async (event) => {
   renderApp();
 });
 
-els.editCancel.addEventListener("click", () => els.editDialog.close());
+bind(els.editCancel, "click", () => els.editDialog?.close());
 
-els.editAddInterval.addEventListener("click", () => {
+bind(els.editAddInterval, "click", () => {
   state.editingIntervals.push(newEditorInterval(state.editingDate));
   renderEditorIntervals(state.editingDate);
 });
 
-els.editDeleteDay.addEventListener("click", async () => {
+bind(els.editDeleteDay, "click", async () => {
   const entry = entriesByDate()[state.editingDate];
   if (!entry) {
     els.editDialog.close();
@@ -705,9 +710,9 @@ els.editDeleteDay.addEventListener("click", async () => {
   renderApp();
 });
 
-els.editLunch.addEventListener("change", () => updateEditorTotal(state.editingDate));
+bind(els.editLunch, "change", () => updateEditorTotal(state.editingDate));
 
-els.editForm.addEventListener("submit", async (event) => {
+bind(els.editForm, "submit", async (event) => {
   event.preventDefault();
   try {
     await saveEditedDay();
