@@ -4,6 +4,7 @@ import {
   autoClockOutIso,
   expectedMinutes,
   formatBalance,
+  grossWorkedMinutes,
   runningTotals,
   stockholmLocalToIso,
   isoToStockholmInput,
@@ -17,6 +18,10 @@ const settings = {
   weekday_hours: 8,
   lunch_default_minutes: 45,
 };
+
+function day(intervals, lunch = { lunch_minutes: 45, lunch_overridden: true }) {
+  return { ...lunch, work_intervals: intervals };
+}
 
 test("statutory holidays 2026-2027 and eves assumption", () => {
   assert.equal(holidayName("2026-12-25"), "Juldagen");
@@ -44,21 +49,29 @@ test("expected hours skip weekends and red days", () => {
   assert.equal(expectedMinutes("2026-12-24", { ...settings, tracking_start_date: "2026-12-01" }), 480);
 });
 
-test("worked time deducts lunch and red-day work counts fully", () => {
-  const entry = {
-    clock_in: "2026-12-28T07:00:00.000Z",
-    clock_out: "2026-12-28T16:00:00.000Z",
-    lunch_minutes: 45,
-    lunch_overridden: true,
-  };
-  assert.equal(workedMinutes(entry), 8 * 60 + 15);
+test("multiple intervals sum with lunch once per day", () => {
+  const multi = day([
+    { clock_in: "2026-12-28T06:00:00.000Z", clock_out: "2026-12-28T10:00:00.000Z", sort_index: 0 },
+    { clock_in: "2026-12-28T11:00:00.000Z", clock_out: "2026-12-28T15:00:00.000Z", sort_index: 1 },
+  ]);
+  assert.equal(grossWorkedMinutes(multi), 8 * 60);
+  assert.equal(workedMinutes(multi), 8 * 60 - 45);
 
-  const redDay = {
-    clock_in: stockholmLocalToIso("2027-01-01", "09:00"),
-    clock_out: stockholmLocalToIso("2027-01-01", "12:00"),
-    lunch_minutes: 0,
-    lunch_overridden: true,
-  };
+  const single = day([{ clock_in: "2026-12-28T07:00:00.000Z", clock_out: "2026-12-28T16:00:00.000Z", sort_index: 0 }]);
+  assert.equal(workedMinutes(single), 8 * 60 + 15);
+});
+
+test("worked time on red day counts fully as plus", () => {
+  const redDay = day(
+    [
+      {
+        clock_in: stockholmLocalToIso("2027-01-01", "09:00"),
+        clock_out: stockholmLocalToIso("2027-01-01", "12:00"),
+        sort_index: 0,
+      },
+    ],
+    { lunch_minutes: 0, lunch_overridden: true },
+  );
   const totals = runningTotals({
     entriesByDate: { "2027-01-01": redDay },
     settings,
@@ -70,7 +83,7 @@ test("worked time deducts lunch and red-day work counts fully", () => {
   assert.equal(totals.worked >= 180, true);
 });
 
-test("auto clock-out after 12 hours", () => {
+test("auto clock-out after 12 hours per open interval", () => {
   const clockIn = "2026-12-28T06:00:00.000Z";
   const before = new Date(new Date(clockIn).getTime() + MAX_SHIFT_MS - 1000);
   const after = new Date(new Date(clockIn).getTime() + MAX_SHIFT_MS);

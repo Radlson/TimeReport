@@ -57,16 +57,13 @@
             <button type="button" id="clock-btn" class="clock-btn">Stämpla in</button>
           </div>
 
-          <dl class="times">
-            <div>
-              <dt>In</dt>
-              <dd id="clock-in-label">–</dd>
+          <div class="interval-block">
+            <div class="panel-head compact">
+              <h3>Pass idag</h3>
+              <span id="interval-count" class="muted"></span>
             </div>
-            <div>
-              <dt>Ut</dt>
-              <dd id="clock-out-label">–</dd>
-            </div>
-          </dl>
+            <ul id="today-intervals" class="interval-list" aria-label="Arbetspass idag"></ul>
+          </div>
 
           <div class="lunch-block">
             <div class="panel-head compact">
@@ -158,14 +155,14 @@
       <form method="dialog" id="edit-form">
         <h2 id="edit-title">Redigera dag</h2>
         <p id="edit-kind" class="muted"></p>
-        <label class="field">
-          <span>In</span>
-          <input id="edit-in" type="time" />
-        </label>
-        <label class="field">
-          <span>Ut</span>
-          <input id="edit-out" type="time" />
-        </label>
+        <div class="interval-editor">
+          <div class="panel-head compact">
+            <h3>Arbetspass</h3>
+            <button type="button" class="secondary" id="edit-add-interval">Lägg till pass</button>
+          </div>
+          <div id="edit-intervals" class="edit-intervals"></div>
+          <p id="edit-total" class="muted"></p>
+        </div>
         <label class="field">
           <span>Lunch (minuter)</span>
           <input id="edit-lunch" type="number" min="0" max="240" step="5" />
@@ -176,7 +173,7 @@
         </label>
         <p id="edit-error" class="error" hidden></p>
         <div class="dialog-actions">
-          <button type="button" class="ghost" id="edit-delete">Ta bort</button>
+          <button type="button" class="ghost" id="edit-delete-day">Ta bort hela dagen</button>
           <button type="button" class="secondary" id="edit-cancel">Avbryt</button>
           <button type="submit" value="save">Spara</button>
         </div>

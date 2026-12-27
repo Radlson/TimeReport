@@ -244,22 +244,80 @@ textarea {
   background: var(--red);
 }
 
-.times {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.8rem;
+.interval-block,
+.interval-editor {
   margin: 1rem 0;
 }
 
-.times div {
-  background: #f7f0e4;
-  border-radius: 16px;
-  padding: 0.8rem;
+.interval-list {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
 }
 
-.times dd {
-  margin: 0.2rem 0 0;
-  font-size: 1.2rem;
+.interval-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  align-items: center;
+  background: #f7f0e4;
+  border-radius: 14px;
+  padding: 0.65rem 0.8rem;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+}
+
+.interval-list li.open {
+  outline: 1px solid var(--green);
+}
+
+.interval-list li span:last-child {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.edit-intervals {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.interval-row {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.interval-row-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 0.5rem;
+  align-items: end;
+}
+
+.interval-row-fields label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.interval-row-fields span {
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+}
+
+.interval-row .ghost {
+  align-self: end;
+  padding: 0.55rem 0.8rem;
+}
+
+@media (max-width: 520px) {
+  .interval-row-fields {
+    grid-template-columns: 1fr;
+  }
 }
 
 .chip-row {

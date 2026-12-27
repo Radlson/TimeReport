@@ -89,18 +89,50 @@ export function lunchForEntry(entry, defaultLunch) {
   return entry.lunch_minutes ?? defaultLunch;
 }
 
-export function elapsedMs(entry, now = new Date()) {
-  if (!entry?.clock_in) return 0;
-  const start = new Date(entry.clock_in).getTime();
-  const end = entry.clock_out ? new Date(entry.clock_out).getTime() : now.getTime();
+export function dayIntervals(day) {
+  if (!day) return [];
+  if (Array.isArray(day.work_intervals)) return day.work_intervals;
+  if (Array.isArray(day.intervals)) return day.intervals;
+  if (day.clock_in) {
+    return [
+      {
+        clock_in: day.clock_in,
+        clock_out: day.clock_out,
+        auto_clocked_out: day.auto_clocked_out || false,
+        sort_index: 0,
+      },
+    ];
+  }
+  return [];
+}
+
+export function sortIntervals(intervals) {
+  return [...intervals].sort((a, b) => {
+    if (a.sort_index !== b.sort_index) return a.sort_index - b.sort_index;
+    return new Date(a.clock_in).getTime() - new Date(b.clock_in).getTime();
+  });
+}
+
+export function openInterval(day, now = new Date()) {
+  return sortIntervals(dayIntervals(day)).find((interval) => !interval.clock_out) || null;
+}
+
+export function intervalElapsedMs(interval, now = new Date()) {
+  if (!interval?.clock_in) return 0;
+  const start = new Date(interval.clock_in).getTime();
+  const end = interval.clock_out ? new Date(interval.clock_out).getTime() : now.getTime();
   return Math.max(0, end - start);
 }
 
-export function workedMinutes(entry, now = new Date(), defaultLunch = 45) {
-  if (!entry?.clock_in) return 0;
-  const elapsed = elapsedMs(entry, now);
-  const lunchMs = lunchForEntry(entry, defaultLunch) * 60 * 1000;
-  return Math.max(0, Math.round((elapsed - lunchMs) / 60000));
+export function grossWorkedMinutes(day, now = new Date()) {
+  return Math.round(sortIntervals(dayIntervals(day)).reduce((sum, interval) => sum + intervalElapsedMs(interval, now), 0) / 60000);
+}
+
+export function workedMinutes(day, now = new Date(), defaultLunch = 45) {
+  const gross = grossWorkedMinutes(day, now);
+  if (!gross && !dayIntervals(day).length) return 0;
+  const lunch = lunchForEntry(day, defaultLunch);
+  return Math.max(0, gross - lunch);
 }
 
 export function expectedMinutes(dateStr, settings) {
@@ -156,4 +188,10 @@ export function weekBounds(dateStr) {
 
 export function describeDay(dateStr) {
   return dayKind(dateStr);
+}
+
+export function formatIntervalRange(interval) {
+  if (!interval?.clock_in) return "–";
+  const end = interval.clock_out ? formatStockholmTime(interval.clock_out) : "…";
+  return `${formatStockholmTime(interval.clock_in)}–${end}`;
 }

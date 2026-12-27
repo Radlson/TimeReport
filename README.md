@@ -16,7 +16,8 @@ Lösenordet väljs av dig i webbläsaren. Det finns inget förvalt lösenord i r
 - Helger och svenska röda dagar har förväntad tid 0. Arbetad tid på en röd dag räknas fullt som plus.
 - Röda dagar följer Lag (1989:253) om allmänna helgdagar. Antagande: julafton, nyårsafton, midsommarafton och påskafton är inte allmänna helgdagar.
 - Saldot räknas från 2026-12-27.
-- Om en stämpling är öppen i 12 timmar stämplas den ut automatiskt.
+- Flera in- och utstämplingar per dag räknas som separata pass. Lunch dras en gång per dag.
+- Om ett pass är öppet i 12 timmar stämplas det ut automatiskt.
 - Lunchavdrag är 45 minuter som standard och kan ändras per dag.
 
 ## Drift
