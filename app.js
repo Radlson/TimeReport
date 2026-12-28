@@ -1,6 +1,6 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm";
-import { DEV_SKIP_AUTH, OWNER_EMAIL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config.js?v=20261228-7";
-import { weekdayUtc, ymd } from "./holidays.js?v=20261228-7";
+import { DEV_SKIP_AUTH, OWNER_EMAIL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config.js?v=20261228-8";
+import { weekdayUtc, ymd } from "./holidays.js?v=20261228-8";
 import {
   autoClockOutDurationMinutes,
   calendarDayMeta,
@@ -25,7 +25,7 @@ import {
   todayInStockholm,
   weekBounds,
   workedMinutes,
-} from "./calc.js?v=20261228-7";
+} from "./calc.js?v=20261228-8";
 
 function bind(node, event, handler, options) {
   if (node) node.addEventListener(event, handler, options);
@@ -301,9 +301,11 @@ function renderIntervalList(container, entry, now, { compact = false } = {}) {
     item.setAttribute("role", "button");
     item.dataset.recordId = interval.id || "";
     if (interval.started_at && interval.duration_minutes == null) item.classList.add("open");
-    const label = document.createElement("strong");
-    label.textContent = `Pass ${index + 1} · ${formatRecordStart(interval)}`;
-    const range = document.createElement("span");
+    const label = document.createElement("span");
+    label.className = "record-start";
+    label.textContent = `${formatRecordStart(interval)}`;
+    const range = document.createElement("strong");
+    range.className = "record-hours";
     const suffix = interval.auto_closed ? " · auto" : "";
     range.textContent = `${formatRecordHours(interval, now)}${suffix}`;
     item.append(label, range);
@@ -372,6 +374,10 @@ function renderApp() {
   });
 
   els.balanceValue.textContent = formatBalance(totals.balance);
+  const roundedBalance = Math.round(totals.balance);
+  els.balanceValue.classList.toggle("balance-pos", roundedBalance > 0);
+  els.balanceValue.classList.toggle("balance-neg", roundedBalance < 0);
+  els.balanceValue.classList.toggle("balance-zero", roundedBalance === 0);
   els.statWorked.textContent = `${formatHoursDecimal(totals.worked)} h`;
   els.statExpected.textContent = `${formatHoursDecimal(totals.expected)} h`;
 
@@ -429,11 +435,10 @@ function renderCalendar(now) {
     meta.className = "day-meta";
     const display = calendarDayMeta(dateStr, entry, state.settings, today, now);
 
+    if (info.label) button.title = info.label;
     if (display.mode === "expected") {
       meta.classList.add("expected");
-      meta.textContent = info.label
-        ? `${info.label} · ${formatHoursDecimal(display.minutes)} h`
-        : `${formatHoursDecimal(display.minutes)} h`;
+      meta.textContent = `${formatHoursDecimal(display.minutes)} h`;
     } else if (display.mode === "balance") {
       meta.textContent = `${formatHoursDecimal(display.minutes, { signed: true })} h`;
       if (display.minutes > 0) meta.classList.add("balance-pos");
@@ -482,12 +487,10 @@ function renderEditorIntervals(dateStr) {
     row.className = "interval-row";
     if (interval.id) row.dataset.recordId = interval.id;
     if (state.focusRecordId && interval.id === state.focusRecordId) row.classList.add("focus-record");
-    const openHint = interval.open ? '<span class="muted">pågår</span>' : "";
     row.innerHTML = `
       <div class="interval-row-fields">
         <label><span>Start</span><input type="time" data-field="startTime" value="${interval.startTime || ""}" /></label>
         <label><span>Timmar</span><input type="number" min="0" step="any" inputmode="decimal" data-field="hours" value="${interval.hours}" ${interval.open ? 'placeholder="pågår"' : ""} /></label>
-        ${openHint}
         <button type="button" class="ghost" data-action="remove">Ta bort</button>
       </div>
     `;
