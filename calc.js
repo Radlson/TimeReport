@@ -1,4 +1,4 @@
-import { addDays, dayKind, isWeekend, holidayName } from "./holidays.js?v=20261228-6";
+import { addDays, dayKind, isWeekend, holidayName } from "./holidays.js?v=20261228-7";
 
 export const MAX_SHIFT_MS = 12 * 60 * 60 * 1000;
 export const MAX_SHIFT_MINUTES = MAX_SHIFT_MS / 60000;

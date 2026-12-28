@@ -1,6 +1,6 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm";
-import { OWNER_EMAIL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config.js?v=20261228-6";
-import { weekdayUtc, ymd } from "./holidays.js?v=20261228-6";
+import { DEV_SKIP_AUTH, OWNER_EMAIL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config.js?v=20261228-7";
+import { weekdayUtc, ymd } from "./holidays.js?v=20261228-7";
 import {
   autoClockOutDurationMinutes,
   calendarDayMeta,
@@ -25,7 +25,7 @@ import {
   todayInStockholm,
   weekBounds,
   workedMinutes,
-} from "./calc.js?v=20261228-6";
+} from "./calc.js?v=20261228-7";
 
 function bind(node, event, handler, options) {
   if (node) node.addEventListener(event, handler, options);
@@ -45,7 +45,12 @@ const state = {
   setupNeeded: false,
   activeTab: "today",
   focusRecordId: null,
+  ownerId: null,
 };
+
+function currentUserId() {
+  return state.ownerId || state.session?.user?.id || null;
+}
 
 const els = {
   gate: document.getElementById("gate"),
@@ -217,7 +222,7 @@ async function ensureDay(workDate) {
   const { data, error } = await supabase
     .from("time_entries")
     .insert({
-      user_id: state.session.user.id,
+      user_id: currentUserId(),
       work_date: workDate,
       lunch_minutes: state.settings.lunch_default_minutes,
       lunch_overridden: false,
@@ -252,7 +257,7 @@ async function startInterval(workDate) {
     .from("work_intervals")
     .insert({
       entry_id: day.id,
-      user_id: state.session.user.id,
+      user_id: currentUserId(),
       started_at: new Date().toISOString(),
       sort_index: sortIndex,
     })
@@ -602,7 +607,7 @@ async function saveEditedDay() {
         .from("work_intervals")
         .insert({
           entry_id: day.id,
-          user_id: state.session.user.id,
+          user_id: currentUserId(),
           ...payload,
         })
         .select("*")
@@ -635,8 +640,16 @@ async function saveEditedDay() {
 }
 
 async function bootApp() {
+  if (els.logout) els.logout.hidden = Boolean(DEV_SKIP_AUTH);
   await fetchAll();
   renderApp();
+}
+
+async function loadOwnerId() {
+  const { data, error } = await supabase.from("app_owner").select("user_id").maybeSingle();
+  if (error) throw error;
+  if (!data?.user_id) throw new Error("Kunde inte läsa ägaren.");
+  state.ownerId = data.user_id;
 }
 
 bind(els.gateForm, "submit", async (event) => {
@@ -744,7 +757,7 @@ bind(els.settingsForm, "submit", async (event) => {
       lunch_default_minutes: nextDefault,
       tracking_start_date: els.trackingStart.value,
     })
-    .eq("user_id", state.session.user.id)
+    .eq("user_id", currentUserId())
     .select("*")
     .maybeSingle();
   if (error) {
@@ -857,6 +870,11 @@ function bindMobileTabs() {
 async function init() {
   bindMobileTabs();
   try {
+    if (DEV_SKIP_AUTH) {
+      await loadOwnerId();
+      await bootApp();
+      return;
+    }
     await loadSetupFlag();
     const { data } = await supabase.auth.getSession();
     if (data.session) {
@@ -866,13 +884,19 @@ async function init() {
       renderGate();
     }
   } catch (error) {
+    if (DEV_SKIP_AUTH) {
+      els.gate.hidden = true;
+      els.app.hidden = false;
+      alert(error.message);
+      return;
+    }
     renderGate();
     showError(els.gateError, error.message);
   }
 }
 
 setInterval(async () => {
-  if (!state.session || !state.settings) return;
+  if ((!DEV_SKIP_AUTH && !state.session) || !state.settings) return;
   try {
     await applyAutoClockOuts();
     renderApp();
