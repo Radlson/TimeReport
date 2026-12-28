@@ -300,9 +300,14 @@ textarea {
 
 .interval-row-fields {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-  gap: 0.4rem;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr) auto;
+  gap: 0.35rem;
   align-items: end;
+}
+
+.interval-row-fields input {
+  min-width: 0;
+  padding: 0.55rem 0.4rem;
 }
 
 .interval-row-fields label {
@@ -433,7 +438,7 @@ textarea {
   font-size: 0.78rem;
   line-height: 1.15;
   color: var(--muted);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 .calendar-day .day-meta.expected {
@@ -470,11 +475,11 @@ textarea {
   flex-direction: column;
   max-height: min(92dvh, 44rem);
   padding: 0.9rem;
+  overflow: auto;
 }
 
 .edit-dialog .interval-editor {
-  overflow: auto;
-  min-height: 0;
+  overflow: visible;
 }
 
 .dialog-actions {
