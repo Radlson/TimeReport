@@ -1,4 +1,4 @@
-import { addDays, dayKind, isWeekend, holidayName } from "./holidays.js?v=20261228-2";
+import { addDays, dayKind, isWeekend, holidayName } from "./holidays.js?v=20261228-3";
 
 export const MAX_SHIFT_MS = 12 * 60 * 60 * 1000;
 export const MAX_SHIFT_MINUTES = MAX_SHIFT_MS / 60000;
@@ -69,6 +69,34 @@ export function sortIntervals(intervals) {
 
 export function openInterval(day) {
   return sortIntervals(dayIntervals(day)).find((row) => row.started_at && row.duration_minutes == null) || null;
+}
+
+export function findOpenRecord(entries) {
+  for (const entry of entries || []) {
+    const interval = openInterval(entry);
+    if (interval) return { entry, interval };
+  }
+  return null;
+}
+
+export function calendarDayMeta(dateStr, day, settings, today, now = new Date()) {
+  const records = dayIntervals(day);
+  if (!records.length) {
+    return {
+      mode: "expected",
+      minutes: expectedMinutes(dateStr, settings),
+    };
+  }
+  if (dateStr <= today) {
+    return {
+      mode: "balance",
+      minutes: dayBalanceMinutes(dateStr, day, settings, now),
+    };
+  }
+  return {
+    mode: "worked",
+    minutes: workedMinutes(day, now, settings.lunch_default_minutes),
+  };
 }
 
 export function recordGrossMinutes(interval, now = new Date()) {

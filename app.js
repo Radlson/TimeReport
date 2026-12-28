@@ -1,20 +1,20 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm";
-import { OWNER_EMAIL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config.js?v=20261228-2";
-import { weekdayUtc, ymd } from "./holidays.js?v=20261228-2";
+import { OWNER_EMAIL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config.js?v=20261228-3";
+import { weekdayUtc, ymd } from "./holidays.js?v=20261228-3";
 import {
   autoClockOutDurationMinutes,
+  calendarDayMeta,
   canManualClockOut,
-  dayBalanceMinutes,
   dayIntervals,
   describeDay,
   eachDate,
   expectedMinutes,
+  findOpenRecord,
   formatBalance,
   formatHoursDecimal,
   formatRecordHours,
   formatStockholmDate,
   lunchForEntry,
-  openInterval,
   parseHoursInput,
   recordGrossMinutes,
   runningTotals,
@@ -22,7 +22,7 @@ import {
   todayInStockholm,
   weekBounds,
   workedMinutes,
-} from "./calc.js?v=20261228-2";
+} from "./calc.js?v=20261228-3";
 
 function bind(node, event, handler, options) {
   if (node) node.addEventListener(event, handler, options);
@@ -236,6 +236,9 @@ async function updateDayMeta(workDate, patch) {
 }
 
 async function startInterval(workDate) {
+  if (findOpenRecord(state.entries)) {
+    throw new Error("Ett pass är redan öppet. Stämpla ut först.");
+  }
   const day = await ensureDay(workDate);
   const sortIndex = day.work_intervals.length;
   const { data, error } = await supabase
@@ -252,23 +255,22 @@ async function startInterval(workDate) {
   replaceEntry({ ...day, work_intervals: [...day.work_intervals, data] });
 }
 
-async function closeOpenInterval(workDate) {
-  const day = entriesByDate()[workDate];
-  const active = openInterval(day);
-  if (!active?.started_at) return;
+async function closeOpenInterval() {
+  const open = findOpenRecord(state.entries);
+  if (!open?.interval?.started_at) return;
   const now = new Date();
-  if (!canManualClockOut(active, now)) {
+  if (!canManualClockOut(open.interval, now)) {
     throw new Error("Pass äldre än 12 timmar avslutas automatiskt.");
   }
-  const duration_minutes = recordGrossMinutes(active, now);
+  const duration_minutes = recordGrossMinutes(open.interval, now);
   const { data, error } = await supabase
     .from("work_intervals")
     .update({ duration_minutes, auto_closed: false })
-    .eq("id", active.id)
+    .eq("id", open.interval.id)
     .select("*")
     .maybeSingle();
   if (error) throw error;
-  replaceInterval(workDate, data);
+  replaceInterval(open.entry.work_date, data);
 }
 
 function renderIntervalList(container, entry, now, { compact = false } = {}) {
@@ -309,7 +311,8 @@ function renderApp() {
   });
   const lunch = lunchForEntry(entry, state.settings.lunch_default_minutes);
   const worked = workedMinutes(entry, now, state.settings.lunch_default_minutes);
-  const active = openInterval(entry, now);
+  const open = findOpenRecord(state.entries);
+  const active = open?.interval || null;
   const intervals = sortIntervals(dayIntervals(entry));
 
   els.todayKicker.textContent = formatStockholmDate(today, { weekday: "long", month: "long" });
@@ -399,29 +402,22 @@ function renderCalendar(now) {
     if (info.kind === "saturday" || info.kind === "sunday") button.classList.add("weekend");
     if (info.kind === "holiday" || info.kind === "sunday") button.classList.add("holiday");
     const entry = entriesByDate()[dateStr];
-    const records = dayIntervals(entry);
-    const hasRecords = records.length > 0;
-    const expected = expectedMinutes(dateStr, state.settings);
-    const expectedHours = Number(state.settings.weekday_hours);
     const meta = document.createElement("span");
     meta.className = "day-meta";
+    const display = calendarDayMeta(dateStr, entry, state.settings, today, now);
 
-    if (!hasRecords) {
-      if (expected > 0) {
-        meta.classList.add("expected");
-        meta.textContent = `${formatHoursDecimal(expected)} h`;
-      } else if (info.label) {
-        meta.textContent = info.label;
-      }
-    } else if (dateStr <= today) {
-      const balance = dayBalanceMinutes(dateStr, entry, state.settings, now);
-      meta.textContent = `${formatHoursDecimal(balance, { signed: true })} h`;
-      if (balance > 0) meta.classList.add("balance-pos");
-      else if (balance < 0) meta.classList.add("balance-neg");
+    if (display.mode === "expected") {
+      meta.classList.add("expected");
+      meta.textContent = info.label
+        ? `${info.label} · ${formatHoursDecimal(display.minutes)} h`
+        : `${formatHoursDecimal(display.minutes)} h`;
+    } else if (display.mode === "balance") {
+      meta.textContent = `${formatHoursDecimal(display.minutes, { signed: true })} h`;
+      if (display.minutes > 0) meta.classList.add("balance-pos");
+      else if (display.minutes < 0) meta.classList.add("balance-neg");
       else meta.classList.add("balance-zero");
     } else {
-      const worked = workedMinutes(entry, now, state.settings.lunch_default_minutes);
-      meta.textContent = `${formatHoursDecimal(worked)} h`;
+      meta.textContent = `${formatHoursDecimal(display.minutes)} h`;
     }
 
     button.innerHTML = `<span class="day-num">${day}</span>`;
@@ -463,7 +459,7 @@ function renderEditorIntervals(dateStr) {
     const openHint = interval.open ? '<span class="muted">pågår</span>' : "";
     row.innerHTML = `
       <div class="interval-row-fields">
-        <label><span>Timmar</span><input type="number" min="0" step="0.25" data-field="hours" value="${interval.hours}" ${interval.open ? "placeholder=\"pågår\" disabled" : ""} /></label>
+        <label><span>Timmar</span><input type="number" min="0" step="0.25" data-field="hours" value="${interval.hours}" ${interval.open ? 'placeholder="pågår"' : ""} /></label>
         ${openHint}
         <button type="button" class="ghost" data-action="remove">Ta bort</button>
       </div>
@@ -488,7 +484,7 @@ function updateEditorTotal() {
   const now = new Date();
   let gross = 0;
   for (const interval of state.editingIntervals) {
-    if (interval.open) {
+    if (interval.open && parseHoursInput(interval.hours) == null) {
       gross += recordGrossMinutes({ started_at: interval.started_at, duration_minutes: null }, now);
       continue;
     }
@@ -548,17 +544,12 @@ async function saveEditedDay() {
     let duration_minutes = null;
     let auto_closed = draft.auto_closed || false;
 
-    if (draft.open && !parseHoursInput(draft.hours)) {
+    if (draft.open && parseHoursInput(draft.hours) == null) {
       duration_minutes = null;
     } else {
       const minutes = parseHoursInput(draft.hours);
-      if (minutes == null && draft.open) {
-        keptIds.add(draft.id);
-        continue;
-      }
       if (minutes == null) throw new Error("Ange timmar för varje pass.");
       duration_minutes = minutes;
-      if (!draft.open) started_at = null;
       auto_closed = false;
     }
 
@@ -658,11 +649,11 @@ bind(els.logout, "click", async () => {
 bind(els.clockBtn, "click", async () => {
   const today = todayInStockholm();
   try {
-    const active = openInterval(todayEntry());
+    const active = findOpenRecord(state.entries)?.interval;
     if (!active) {
       await startInterval(today);
     } else if (canManualClockOut(active, new Date())) {
-      await closeOpenInterval(today);
+      await closeOpenInterval();
     }
     await fetchAll();
     renderApp();

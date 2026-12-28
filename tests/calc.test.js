@@ -2,8 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   autoClockOutDurationMinutes,
+  calendarDayMeta,
   dayBalanceMinutes,
   expectedMinutes,
+  findOpenRecord,
   formatBalance,
   formatHoursDecimal,
   grossWorkedMinutes,
@@ -78,4 +80,25 @@ test("hours decimal formatting", () => {
   assert.equal(formatBalance(90), "+1.5 h");
   assert.equal(formatBalance(-30), "−0.5 h");
   assert.equal(parseHoursInput("7.5"), 450);
+});
+
+test("open record can live on a previous day", () => {
+  const found = findOpenRecord([
+    { work_date: "2026-12-27", work_intervals: [{ started_at: "2026-12-27T20:00:00.000Z", duration_minutes: 120 }] },
+    { work_date: "2026-12-28", work_intervals: [{ started_at: "2026-12-28T07:00:00.000Z", duration_minutes: null }] },
+  ]);
+  assert.equal(found.entry.work_date, "2026-12-28");
+});
+
+test("calendar shows expected hours or daily balance", () => {
+  const empty = calendarDayMeta("2026-12-28", null, settings, "2026-12-28");
+  assert.deepEqual(empty, { mode: "expected", minutes: 480 });
+
+  const logged = calendarDayMeta(
+    "2026-12-28",
+    day([{ duration_minutes: 8 * 60, sort_index: 0 }], { lunch_minutes: 0, lunch_overridden: true }),
+    settings,
+    "2026-12-28",
+  );
+  assert.deepEqual(logged, { mode: "balance", minutes: 0 });
 });
