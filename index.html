@@ -12,7 +12,7 @@
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <link rel="icon" href="./icons/icon-192.png" />
     <title>Arbetstid</title>
-    <link rel="stylesheet" href="./styles.css?v=20261228-11" />
+    <link rel="stylesheet" href="./styles.css?v=20261228-12" />
   </head>
   <body>
     <div id="gate" class="gate">
@@ -68,7 +68,19 @@
 
           <div class="clock-row">
             <button type="button" id="clock-btn" class="clock-btn">Stämpla in</button>
+            <button type="button" id="manual-btn" class="secondary manual-btn">Lägg till tid manuellt</button>
           </div>
+          <form id="manual-form" class="manual-form" hidden>
+            <label class="field">
+              <span>Timmar att lägga till</span>
+              <input id="manual-hours" type="number" min="0" step="any" inputmode="decimal" />
+            </label>
+            <p id="manual-error" class="error" hidden></p>
+            <div class="manual-actions">
+              <button type="button" class="ghost" id="manual-cancel">Avbryt</button>
+              <button type="submit">Lägg till</button>
+            </div>
+          </form>
 
           <div class="interval-block">
             <div class="panel-head compact">
@@ -209,7 +221,7 @@
         });
       }
       try {
-        await import("./app.js?v=20261228-11");
+        await import("./app.js?v=20261228-12");
       } catch (error) {
         console.error(error);
         const stale =

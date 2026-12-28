@@ -1,6 +1,6 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm";
-import { DEV_SKIP_AUTH, OWNER_EMAIL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config.js?v=20261228-11";
-import { weekdayUtc, ymd } from "./holidays.js?v=20261228-11";
+import { DEV_SKIP_AUTH, OWNER_EMAIL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config.js?v=20261228-12";
+import { weekdayUtc, ymd } from "./holidays.js?v=20261228-12";
 import {
   autoClockOutDurationMinutes,
   calendarDayMeta,
@@ -25,7 +25,7 @@ import {
   todayInStockholm,
   weekBounds,
   workedMinutes,
-} from "./calc.js?v=20261228-11";
+} from "./calc.js?v=20261228-12";
 
 function bind(node, event, handler, options) {
   if (node) node.addEventListener(event, handler, options);
@@ -72,6 +72,11 @@ const els = {
   liveStatus: document.getElementById("live-status"),
   liveWorked: document.getElementById("live-worked"),
   clockBtn: document.getElementById("clock-btn"),
+  manualBtn: document.getElementById("manual-btn"),
+  manualForm: document.getElementById("manual-form"),
+  manualHours: document.getElementById("manual-hours"),
+  manualError: document.getElementById("manual-error"),
+  manualCancel: document.getElementById("manual-cancel"),
   intervalCount: document.getElementById("interval-count"),
   todayIntervals: document.getElementById("today-intervals"),
   lunchSource: document.getElementById("lunch-source"),
@@ -260,6 +265,27 @@ async function startInterval(workDate) {
       user_id: currentUserId(),
       started_at: new Date().toISOString(),
       sort_index: sortIndex,
+    })
+    .select("*")
+    .maybeSingle();
+  if (error) throw error;
+  replaceEntry({ ...day, work_intervals: [...day.work_intervals, data] });
+}
+
+async function addManualHours(workDate, hoursValue) {
+  const minutes = parseHoursInput(hoursValue);
+  if (minutes == null || minutes <= 0) {
+    throw new Error("Ange hur många timmar som ska läggas till.");
+  }
+  const day = await ensureDay(workDate);
+  const { data, error } = await supabase
+    .from("work_intervals")
+    .insert({
+      entry_id: day.id,
+      user_id: currentUserId(),
+      started_at: new Date().toISOString(),
+      duration_minutes: minutes,
+      sort_index: day.work_intervals.length,
     })
     .select("*")
     .maybeSingle();
@@ -686,6 +712,35 @@ bind(els.logout, "click", async () => {
   els.confirm.value = "";
   await loadSetupFlag();
   renderGate();
+});
+
+bind(els.manualBtn, "click", () => {
+  if (!els.manualForm) return;
+  els.manualForm.hidden = false;
+  showError(els.manualError, "");
+  if (els.manualHours) {
+    els.manualHours.value = "";
+    els.manualHours.focus();
+  }
+});
+
+bind(els.manualCancel, "click", () => {
+  if (els.manualForm) els.manualForm.hidden = true;
+  showError(els.manualError, "");
+});
+
+bind(els.manualForm, "submit", async (event) => {
+  event.preventDefault();
+  showError(els.manualError, "");
+  try {
+    await addManualHours(todayInStockholm(), els.manualHours.value);
+    els.manualForm.hidden = true;
+    els.manualHours.value = "";
+    await fetchAll();
+    renderApp();
+  } catch (error) {
+    showError(els.manualError, error.message);
+  }
 });
 
 bind(els.clockBtn, "click", async () => {

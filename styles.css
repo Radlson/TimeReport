@@ -11,6 +11,7 @@
   --shadow: none;
   --radius: 8px;
   font-family: "Avenir Next", "Segoe UI", sans-serif;
+  font-size: 15px;
 }
 
 * {
@@ -100,7 +101,7 @@ p {
 
 h1 {
   margin-bottom: 0.3rem;
-  font-size: 1.8rem;
+  font-size: 1.45rem;
 }
 
 .lead,
@@ -222,14 +223,36 @@ textarea {
 }
 
 .live-worked {
-  font-size: 2.2rem;
-  margin: 0 0 0.8rem;
+  font-size: 1.7rem;
+  margin: 0 0 0.65rem;
 }
 
-.clock-btn {
+.clock-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}
+
+.clock-btn,
+.manual-btn {
   width: 100%;
-  font-size: 1.05rem;
-  padding: 0.9rem;
+  min-height: 44px;
+  font-size: 0.92rem;
+  padding: 0.7rem 0.45rem;
+}
+
+.manual-form {
+  margin-top: 0.55rem;
+}
+
+.manual-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.manual-actions button {
+  min-height: 44px;
 }
 
 .clock-btn.out {
@@ -281,7 +304,7 @@ textarea {
 
 .interval-list .record-hours {
   color: var(--ink);
-  font-size: 1.05rem;
+  font-size: 0.98rem;
 }
 
 .edit-intervals {
@@ -512,7 +535,7 @@ textarea {
   }
 
   .topbar h1 {
-    font-size: 1.2rem;
+    font-size: 1.05rem;
     margin-bottom: 0;
   }
 
@@ -574,15 +597,20 @@ textarea {
     display: block;
   }
 
-  .live-worked {
-    font-size: 1.8rem;
-    margin-bottom: 0.55rem;
+  html {
+    font-size: 14px;
   }
 
-  .clock-btn {
+  .live-worked {
+    font-size: 1.45rem;
+    margin-bottom: 0.45rem;
+  }
+
+  .clock-btn,
+  .manual-btn {
     min-height: 44px;
-    font-size: 1rem;
-    padding: 0.75rem;
+    font-size: 0.82rem;
+    padding: 0.55rem 0.3rem;
   }
 
   .calendar-day {
@@ -595,8 +623,12 @@ textarea {
   }
 
   h2 {
-    font-size: 1.1rem;
-    margin-bottom: 0.3rem;
+    font-size: 1rem;
+    margin-bottom: 0.25rem;
+  }
+
+  h3 {
+    font-size: 0.92rem;
   }
 }
 

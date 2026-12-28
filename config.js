@@ -1,5 +1,5 @@
 /** Bump on deploy when static assets or module exports change (GitHub Pages cache ~10 min). */
-export const BUILD_ID = "20261228-11";
+export const BUILD_ID = "20261228-12";
 
 /** Temporary: skip the password gate while building. Turn off and revert RLS afterwards. */
 export const DEV_SKIP_AUTH = true;
