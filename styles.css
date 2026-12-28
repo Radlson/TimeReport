@@ -189,6 +189,10 @@ textarea {
   font-family: "Avenir Next", "Segoe UI", sans-serif;
 }
 
+.mobile-tabs {
+  display: none;
+}
+
 .layout {
   display: grid;
   gap: 1rem;
@@ -474,7 +478,165 @@ textarea {
   flex-wrap: wrap;
 }
 
+@media (max-width: 959px) {
+  .app {
+    min-height: 100dvh;
+    padding: 0.55rem 0.6rem 0.8rem;
+  }
+
+  .topbar {
+    gap: 0.45rem;
+    margin-bottom: 0.45rem;
+  }
+
+  .topbar h1 {
+    font-size: 1.25rem;
+    margin-bottom: 0;
+  }
+
+  .topbar .eyebrow {
+    display: none;
+  }
+
+  .balance-chip {
+    min-width: 0;
+    padding: 0.4rem 0.7rem;
+    border-radius: 14px;
+  }
+
+  .balance-chip strong {
+    font-size: 0.95rem;
+  }
+
+  .topbar .ghost {
+    padding: 0.45rem 0.75rem;
+  }
+
+  .mobile-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.3rem;
+    margin-bottom: 0.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 0.15rem 0 0.35rem;
+    background: linear-gradient(180deg, #efe7d8 70%, transparent);
+  }
+
+  .mobile-tabs button {
+    padding: 0.45rem 0.15rem;
+    font-size: 0.7rem;
+    background: #f3eadc;
+    color: var(--ink);
+    border-radius: 12px;
+  }
+
+  .mobile-tabs button.active {
+    background: var(--green);
+    color: #f7f3ea;
+  }
+
+  .layout {
+    gap: 0;
+    touch-action: pan-y;
+  }
+
+  .layout .panel {
+    display: none;
+    padding: 0.75rem;
+    border-radius: 16px;
+  }
+
+  .layout[data-active-tab="today"] .today-panel,
+  .layout[data-active-tab="overview"] .overview-panel,
+  .layout[data-active-tab="calendar"] .calendar-panel,
+  .layout[data-active-tab="settings"] .settings-panel {
+    display: block;
+  }
+
+  .panel-head {
+    gap: 0.45rem;
+  }
+
+  .live-worked {
+    font-size: 1.8rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .clock-btn {
+    font-size: 1rem;
+    padding: 0.75rem;
+  }
+
+  .interval-block,
+  .interval-editor {
+    margin: 0.65rem 0;
+  }
+
+  .field,
+  .inline-field {
+    margin: 0.55rem 0;
+  }
+
+  .stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+
+  .stats article {
+    padding: 0.5rem;
+    border-radius: 12px;
+  }
+
+  .stats strong {
+    font-size: 0.92rem;
+  }
+
+  #balance-help {
+    font-size: 0.78rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .week-list {
+    margin-top: 0.4rem;
+  }
+
+  .week-list li {
+    padding: 0.38rem 0;
+    font-size: 0.86rem;
+  }
+
+  .calendar-weekdays {
+    margin: 0.45rem 0 0.25rem;
+  }
+
+  .calendar-grid {
+    gap: 0.22rem;
+  }
+
+  .calendar-day {
+    min-height: 3.15rem;
+    padding: 0.22rem;
+    border-radius: 10px;
+  }
+
+  .calendar-day .day-meta {
+    margin-top: 0.15rem;
+    font-size: 0.62rem;
+  }
+
+  h2 {
+    font-size: 1.15rem;
+    margin-bottom: 0.35rem;
+  }
+}
+
 @media (min-width: 960px) {
+  .mobile-tabs {
+    display: none;
+  }
+
   .app {
     padding: 1.5rem 2rem 2.5rem;
   }

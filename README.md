@@ -21,6 +21,16 @@ Lösenordet väljs av dig i webbläsaren. Det finns inget förvalt lösenord i r
 - Om ett öppet pass är äldre än 12 timmar avslutas det automatiskt med 12 h duration.
 - Lunchavdrag är 45 minuter som standard och kan ändras per dag.
 
+## Mobil
+
+På telefon visas en sektion i taget: Idag, Översikt, Kalender och Inställningar. Byt flik med knapparna eller svep vänster/höger. Datorvyn är oförändrad.
+
+### Lägg till på hemskärmen
+
+**Android (Chrome):** öppna https://radlson.github.io/TimeReport/ → menyn ⋮ → **Installera appen** eller **Lägg till på startskärmen**.
+
+**iPhone (Safari):** öppna samma adress → Dela → **Lägg till på hemskärmen**.
+
 ## Drift
 
 Publishable-nyckeln i `config.js` är avsedd för webbläsaren. Service role-nyckeln används inte.

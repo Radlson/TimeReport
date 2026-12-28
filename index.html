@@ -2,11 +2,17 @@
 <html lang="sv">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#1f3a32" />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231f4d3a'/><text x='16' y='22' text-anchor='middle' font-size='16' fill='white'>A</text></svg>" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Arbetstid" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="icon" href="./icons/icon-192.png" />
     <title>Arbetstid</title>
-    <link rel="stylesheet" href="./styles.css?v=20261228-3" />
+    <link rel="stylesheet" href="./styles.css?v=20261228-4" />
   </head>
   <body>
     <div id="gate" class="gate">
@@ -40,8 +46,15 @@
         <button type="button" class="ghost" id="logout">Logga ut</button>
       </header>
 
-      <main class="layout">
-        <section class="panel today-panel">
+      <nav class="mobile-tabs" id="mobile-tabs" aria-label="Sektioner">
+        <button type="button" data-tab="today" class="active" aria-current="page">Idag</button>
+        <button type="button" data-tab="overview">Översikt</button>
+        <button type="button" data-tab="calendar">Kalender</button>
+        <button type="button" data-tab="settings">Inställningar</button>
+      </nav>
+
+      <main class="layout" id="layout" data-active-tab="today">
+        <section class="panel today-panel" data-tab="today">
           <div class="panel-head">
             <div>
               <p class="eyebrow" id="today-kicker">Idag</p>
@@ -89,7 +102,7 @@
           <button type="button" class="secondary" id="save-today">Spara dagen</button>
         </section>
 
-        <section class="panel overview-panel">
+        <section class="panel overview-panel" data-tab="overview">
           <div class="stats">
             <article>
               <p class="eyebrow">Arbetat</p>
@@ -110,7 +123,7 @@
           <ol id="week-list" class="week-list"></ol>
         </section>
 
-        <section class="panel calendar-panel">
+        <section class="panel calendar-panel" data-tab="calendar">
           <div class="panel-head">
             <h2>Kalender</h2>
             <div class="month-nav">
@@ -125,7 +138,7 @@
           <div id="calendar-grid" class="calendar-grid"></div>
         </section>
 
-        <section class="panel settings-panel">
+        <section class="panel settings-panel" data-tab="settings">
           <h2>Inställningar</h2>
           <form id="settings-form" class="settings-form">
             <label class="field">
@@ -190,8 +203,13 @@
           err.textContent = message;
         }
       };
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch((error) => {
+          console.error(error);
+        });
+      }
       try {
-        await import("./app.js?v=20261228-3");
+        await import("./app.js?v=20261228-4");
       } catch (error) {
         console.error(error);
         const stale =

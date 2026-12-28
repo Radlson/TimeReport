@@ -1,6 +1,6 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm";
-import { OWNER_EMAIL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config.js?v=20261228-3";
-import { weekdayUtc, ymd } from "./holidays.js?v=20261228-3";
+import { OWNER_EMAIL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config.js?v=20261228-4";
+import { weekdayUtc, ymd } from "./holidays.js?v=20261228-4";
 import {
   autoClockOutDurationMinutes,
   calendarDayMeta,
@@ -22,7 +22,7 @@ import {
   todayInStockholm,
   weekBounds,
   workedMinutes,
-} from "./calc.js?v=20261228-3";
+} from "./calc.js?v=20261228-4";
 
 function bind(node, event, handler, options) {
   if (node) node.addEventListener(event, handler, options);
@@ -40,6 +40,7 @@ const state = {
   editingDate: null,
   editingIntervals: [],
   setupNeeded: false,
+  activeTab: "today",
 };
 
 const els = {
@@ -52,6 +53,8 @@ const els = {
   confirmWrap: document.getElementById("confirm-wrap"),
   confirm: document.getElementById("password-confirm"),
   app: document.getElementById("app"),
+  layout: document.getElementById("layout"),
+  mobileTabs: document.getElementById("mobile-tabs"),
   logout: document.getElementById("logout"),
   balanceValue: document.getElementById("balance-value"),
   todayKicker: document.getElementById("today-kicker"),
@@ -769,7 +772,67 @@ bind(els.editForm, "submit", async (event) => {
   }
 });
 
+const TAB_ORDER = ["today", "overview", "calendar", "settings"];
+
+function isMobileLayout() {
+  return window.matchMedia("(max-width: 959px)").matches;
+}
+
+function setActiveTab(tab) {
+  if (!TAB_ORDER.includes(tab)) return;
+  state.activeTab = tab;
+  if (els.layout) els.layout.dataset.activeTab = tab;
+  els.mobileTabs?.querySelectorAll("button[data-tab]").forEach((button) => {
+    const active = button.dataset.tab === tab;
+    button.classList.toggle("active", active);
+    if (active) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
+}
+
+function shiftTab(delta) {
+  const index = TAB_ORDER.indexOf(state.activeTab);
+  const next = TAB_ORDER[index + delta];
+  if (next) setActiveTab(next);
+}
+
+function bindMobileTabs() {
+  bind(els.mobileTabs, "click", (event) => {
+    const button = event.target.closest("button[data-tab]");
+    if (button) setActiveTab(button.dataset.tab);
+  });
+
+  let startX = 0;
+  let startY = 0;
+  let tracking = false;
+
+  bind(els.app, "touchstart", (event) => {
+    if (!isMobileLayout() || els.editDialog?.open) return;
+    const touch = event.changedTouches[0];
+    startX = touch.clientX;
+    startY = touch.clientY;
+    tracking = true;
+  }, { passive: true });
+
+  bind(els.app, "touchend", (event) => {
+    if (!tracking || !isMobileLayout() || els.editDialog?.open) {
+      tracking = false;
+      return;
+    }
+    tracking = false;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - startX;
+    const dy = touch.clientY - startY;
+    if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+    if (dx < 0) shiftTab(1);
+    else shiftTab(-1);
+  }, { passive: true });
+
+  setActiveTab(state.activeTab);
+}
+
 async function init() {
+  bindMobileTabs();
   try {
     await loadSetupFlag();
     const { data } = await supabase.auth.getSession();
