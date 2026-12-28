@@ -1,6 +1,6 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm";
-import { OWNER_EMAIL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config.js?v=20261228-5";
-import { weekdayUtc, ymd } from "./holidays.js?v=20261228-5";
+import { OWNER_EMAIL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config.js?v=20261228-6";
+import { weekdayUtc, ymd } from "./holidays.js?v=20261228-6";
 import {
   autoClockOutDurationMinutes,
   calendarDayMeta,
@@ -25,7 +25,7 @@ import {
   todayInStockholm,
   weekBounds,
   workedMinutes,
-} from "./calc.js?v=20261228-5";
+} from "./calc.js?v=20261228-6";
 
 function bind(node, event, handler, options) {
   if (node) node.addEventListener(event, handler, options);
@@ -481,7 +481,7 @@ function renderEditorIntervals(dateStr) {
     row.innerHTML = `
       <div class="interval-row-fields">
         <label><span>Start</span><input type="time" data-field="startTime" value="${interval.startTime || ""}" /></label>
-        <label><span>Timmar</span><input type="number" min="0" step="0.25" data-field="hours" value="${interval.hours}" ${interval.open ? 'placeholder="pågår"' : ""} /></label>
+        <label><span>Timmar</span><input type="number" min="0" step="any" inputmode="decimal" data-field="hours" value="${interval.hours}" ${interval.open ? 'placeholder="pågår"' : ""} /></label>
         ${openHint}
         <button type="button" class="ghost" data-action="remove">Ta bort</button>
       </div>

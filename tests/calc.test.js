@@ -84,6 +84,10 @@ test("hours decimal formatting", () => {
   assert.equal(formatBalance(90), "+1.5 h");
   assert.equal(formatBalance(-30), "−0.5 h");
   assert.equal(parseHoursInput("7.5"), 450);
+  assert.equal(parseHoursInput("7.1"), 426);
+  assert.equal(parseHoursInput("7.33"), 440);
+  assert.equal(formatHoursDecimal(426), "7.1");
+  assert.equal(formatHoursDecimal(440), "7.33");
 });
 
 test("open record can live on a previous day", () => {
