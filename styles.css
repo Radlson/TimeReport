@@ -487,10 +487,7 @@ textarea {
   justify-content: flex-end;
   gap: 0.45rem;
   flex-wrap: wrap;
-  position: sticky;
-  bottom: 0;
   padding-top: 0.55rem;
-  background: #ffffff;
 }
 
 .dialog-actions button {
