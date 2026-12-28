@@ -272,6 +272,14 @@ textarea {
   font-family: "Avenir Next", "Segoe UI", sans-serif;
 }
 
+.interval-list li[role="button"] {
+  cursor: pointer;
+}
+
+.interval-row.focus-record {
+  outline: 2px solid var(--green);
+}
+
 .interval-list li.open {
   outline: 1px solid var(--green);
 }
@@ -297,7 +305,7 @@ textarea {
 
 .interval-row-fields {
   display: grid;
-  grid-template-columns: 1fr 1fr auto;
+  grid-template-columns: 1fr 1fr auto auto;
   gap: 0.5rem;
   align-items: end;
 }

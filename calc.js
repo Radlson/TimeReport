@@ -1,4 +1,4 @@
-import { addDays, dayKind, isWeekend, holidayName } from "./holidays.js?v=20261228-4";
+import { addDays, dayKind, isWeekend, holidayName } from "./holidays.js?v=20261228-5";
 
 export const MAX_SHIFT_MS = 12 * 60 * 60 * 1000;
 export const MAX_SHIFT_MINUTES = MAX_SHIFT_MS / 60000;
@@ -11,6 +11,51 @@ export function todayInStockholm(now = new Date()) {
     month: "2-digit",
     day: "2-digit",
   }).format(now);
+}
+
+export function formatStockholmTime(iso) {
+  if (!iso) return "–";
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: TIMEZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(iso));
+}
+
+function partsInStockholm(ms) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: TIMEZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(ms));
+  return Object.fromEntries(parts.filter((p) => p.type !== "literal").map((p) => [p.type, p.value]));
+}
+
+export function stockholmLocalToIso(dateStr, timeStr) {
+  const [hour, minute] = timeStr.split(":").map(Number);
+  const wanted = Date.parse(`${dateStr}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00Z`);
+  let instant = wanted;
+  for (let i = 0; i < 4; i += 1) {
+    const parts = partsInStockholm(instant);
+    const asUtc = Date.parse(`${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}Z`);
+    instant += wanted - asUtc;
+  }
+  return new Date(instant).toISOString();
+}
+
+export function isoToStockholmInput(iso) {
+  if (!iso) return { date: "", time: "" };
+  const parts = partsInStockholm(new Date(iso).getTime());
+  return {
+    date: `${parts.year}-${parts.month}-${parts.day}`,
+    time: `${parts.hour}:${parts.minute}`,
+  };
 }
 
 export function formatStockholmDate(dateStr, options = {}) {
@@ -195,6 +240,10 @@ export function formatRecordHours(interval, now = new Date()) {
     return "pågår";
   }
   return `${formatHoursDecimal(minutes)} h`;
+}
+
+export function formatRecordStart(interval) {
+  return interval?.started_at ? formatStockholmTime(interval.started_at) : "–";
 }
 
 export function canManualClockOut(interval, now = new Date()) {

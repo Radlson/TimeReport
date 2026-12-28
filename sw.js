@@ -1,4 +1,4 @@
-const ICON_CACHE = "arbetstid-icons-v20261228-4";
+const ICON_CACHE = "arbetstid-icons-v20261228-5";
 const ICON_PATHS = [
   "./icons/apple-touch-icon.png",
   "./icons/icon-192.png",

@@ -1,6 +1,6 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm";
-import { OWNER_EMAIL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config.js?v=20261228-4";
-import { weekdayUtc, ymd } from "./holidays.js?v=20261228-4";
+import { OWNER_EMAIL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config.js?v=20261228-5";
+import { weekdayUtc, ymd } from "./holidays.js?v=20261228-5";
 import {
   autoClockOutDurationMinutes,
   calendarDayMeta,
@@ -13,16 +13,19 @@ import {
   formatBalance,
   formatHoursDecimal,
   formatRecordHours,
+  formatRecordStart,
   formatStockholmDate,
+  isoToStockholmInput,
   lunchForEntry,
   parseHoursInput,
   recordGrossMinutes,
   runningTotals,
   sortIntervals,
+  stockholmLocalToIso,
   todayInStockholm,
   weekBounds,
   workedMinutes,
-} from "./calc.js?v=20261228-4";
+} from "./calc.js?v=20261228-5";
 
 function bind(node, event, handler, options) {
   if (node) node.addEventListener(event, handler, options);
@@ -41,6 +44,7 @@ const state = {
   editingIntervals: [],
   setupNeeded: false,
   activeTab: "today",
+  focusRecordId: null,
 };
 
 const els = {
@@ -288,13 +292,24 @@ function renderIntervalList(container, entry, now, { compact = false } = {}) {
   }
   intervals.forEach((interval, index) => {
     const item = document.createElement("li");
+    item.tabIndex = 0;
+    item.setAttribute("role", "button");
+    item.dataset.recordId = interval.id || "";
     if (interval.started_at && interval.duration_minutes == null) item.classList.add("open");
     const label = document.createElement("strong");
-    label.textContent = `Pass ${index + 1}`;
+    label.textContent = `Pass ${index + 1} · ${formatRecordStart(interval)}`;
     const range = document.createElement("span");
     const suffix = interval.auto_closed ? " · auto" : "";
     range.textContent = `${formatRecordHours(interval, now)}${suffix}`;
     item.append(label, range);
+    const openRecord = () => openEditor(todayInStockholm(), interval.id);
+    item.addEventListener("click", openRecord);
+    item.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openRecord();
+      }
+    });
     container.appendChild(item);
   });
 }
@@ -331,9 +346,9 @@ function renderApp() {
     els.clockBtn.disabled = false;
   } else {
     const running = formatRecordHours(active, now);
-  els.liveStatus.textContent = active.auto_closed
+    els.liveStatus.textContent = active.auto_closed
       ? "Pass avslutat automatiskt efter 12 h"
-      : `Pågående pass · ${running}`;
+      : `Pågående pass från ${formatRecordStart(active)} · ${running}`;
     els.clockBtn.textContent = "Stämpla ut";
     els.clockBtn.classList.add("out");
     els.clockBtn.disabled = !canManualClockOut(active, now);
@@ -446,12 +461,13 @@ function newEditorInterval(existing = null, now = new Date()) {
     return {
       id: existing.id,
       started_at: existing.started_at,
+      startTime: existing.started_at ? isoToStockholmInput(existing.started_at).time : "",
       open,
       hours: open ? "" : hoursFromRecord(existing, now),
       auto_closed: existing.auto_closed,
     };
   }
-  return { id: null, started_at: null, open: false, hours: "", auto_closed: false };
+  return { id: null, started_at: null, startTime: "", open: false, hours: "", auto_closed: false };
 }
 
 function renderEditorIntervals(dateStr) {
@@ -459,9 +475,12 @@ function renderEditorIntervals(dateStr) {
   state.editingIntervals.forEach((interval, index) => {
     const row = document.createElement("div");
     row.className = "interval-row";
+    if (interval.id) row.dataset.recordId = interval.id;
+    if (state.focusRecordId && interval.id === state.focusRecordId) row.classList.add("focus-record");
     const openHint = interval.open ? '<span class="muted">pågår</span>' : "";
     row.innerHTML = `
       <div class="interval-row-fields">
+        <label><span>Start</span><input type="time" data-field="startTime" value="${interval.startTime || ""}" /></label>
         <label><span>Timmar</span><input type="number" min="0" step="0.25" data-field="hours" value="${interval.hours}" ${interval.open ? 'placeholder="pågår"' : ""} /></label>
         ${openHint}
         <button type="button" class="ghost" data-action="remove">Ta bort</button>
@@ -498,8 +517,9 @@ function updateEditorTotal() {
   els.editTotal.textContent = `Dagens total: ${formatHoursDecimal(net)} h (lunch ${lunch} min dras en gång)`;
 }
 
-function openEditor(dateStr) {
+function openEditor(dateStr, recordId = null) {
   state.editingDate = dateStr;
+  state.focusRecordId = recordId;
   const entry = entriesByDate()[dateStr];
   const info = describeDay(dateStr);
   els.editTitle.textContent = formatStockholmDate(dateStr, { weekday: "long", day: "numeric", month: "long" });
@@ -510,6 +530,8 @@ function openEditor(dateStr) {
   renderEditorIntervals(dateStr);
   showError(els.editError, "");
   els.editDialog.showModal();
+  const focused = recordId ? els.editIntervals.querySelector(`[data-record-id="${recordId}"] input[data-field="hours"]`) : null;
+  focused?.focus();
 }
 
 async function saveLunch(minutes, overridden = true) {
@@ -543,11 +565,12 @@ async function saveEditedDay() {
 
   for (let index = 0; index < drafts.length; index += 1) {
     const draft = drafts[index];
-    let started_at = draft.started_at || null;
+    let started_at = draft.startTime ? stockholmLocalToIso(dateStr, draft.startTime) : null;
     let duration_minutes = null;
     let auto_closed = draft.auto_closed || false;
 
     if (draft.open && parseHoursInput(draft.hours) == null) {
+      if (!started_at) throw new Error("Ett pågående pass behöver en starttid.");
       duration_minutes = null;
     } else {
       const minutes = parseHoursInput(draft.hours);

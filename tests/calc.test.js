@@ -8,7 +8,11 @@ import {
   findOpenRecord,
   formatBalance,
   formatHoursDecimal,
+  formatRecordStart,
+  formatStockholmTime,
   grossWorkedMinutes,
+  isoToStockholmInput,
+  stockholmLocalToIso,
   recordGrossMinutes,
   runningTotals,
   workedMinutes,
@@ -88,6 +92,14 @@ test("open record can live on a previous day", () => {
     { work_date: "2026-12-28", work_intervals: [{ started_at: "2026-12-28T07:00:00.000Z", duration_minutes: null }] },
   ]);
   assert.equal(found.entry.work_date, "2026-12-28");
+});
+
+test("start clock time is shown separately from decimal hours", () => {
+  const iso = stockholmLocalToIso("2026-12-28", "08:15");
+  assert.equal(formatStockholmTime(iso), "08:15");
+  assert.equal(formatRecordStart({ started_at: iso }), "08:15");
+  assert.equal(formatRecordStart({ started_at: null, duration_minutes: 450 }), "–");
+  assert.deepEqual(isoToStockholmInput(iso), { date: "2026-12-28", time: "08:15" });
 });
 
 test("calendar shows expected hours or daily balance", () => {
