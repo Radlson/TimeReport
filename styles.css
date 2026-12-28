@@ -466,16 +466,22 @@ textarea {
 
 .edit-dialog {
   width: min(94vw, 26rem);
-  max-height: min(92dvh, 44rem);
+  max-height: 96dvh;
   padding: 0;
 }
 
 .edit-dialog form {
   display: flex;
   flex-direction: column;
-  max-height: min(92dvh, 44rem);
-  padding: 0.9rem;
+  max-height: 96dvh;
+  padding: 0.75rem;
   overflow: auto;
+}
+
+.edit-dialog h2,
+.edit-dialog .interval-editor,
+.edit-dialog .field {
+  margin-bottom: 0.4rem;
 }
 
 .edit-dialog .interval-editor {

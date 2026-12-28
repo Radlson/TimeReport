@@ -1,6 +1,6 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm";
-import { DEV_SKIP_AUTH, OWNER_EMAIL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config.js?v=20261228-10";
-import { weekdayUtc, ymd } from "./holidays.js?v=20261228-10";
+import { DEV_SKIP_AUTH, OWNER_EMAIL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config.js?v=20261228-11";
+import { weekdayUtc, ymd } from "./holidays.js?v=20261228-11";
 import {
   autoClockOutDurationMinutes,
   calendarDayMeta,
@@ -25,7 +25,7 @@ import {
   todayInStockholm,
   weekBounds,
   workedMinutes,
-} from "./calc.js?v=20261228-10";
+} from "./calc.js?v=20261228-11";
 
 function bind(node, event, handler, options) {
   if (node) node.addEventListener(event, handler, options);
@@ -438,14 +438,14 @@ function renderCalendar(now) {
     if (info.label) button.title = info.label;
     if (display.mode === "expected") {
       meta.classList.add("expected");
-      meta.textContent = `${formatHoursDecimal(display.minutes)} h`;
+      meta.textContent = formatHoursDecimal(display.minutes);
     } else if (display.mode === "balance") {
-      meta.textContent = `${formatHoursDecimal(display.minutes, { signed: true })} h`;
+      meta.textContent = formatHoursDecimal(display.minutes, { signed: true });
       if (display.minutes > 0) meta.classList.add("balance-pos");
       else if (display.minutes < 0) meta.classList.add("balance-neg");
       else meta.classList.add("balance-zero");
     } else {
-      meta.textContent = `${formatHoursDecimal(display.minutes)} h`;
+      meta.textContent = formatHoursDecimal(display.minutes);
     }
 
     button.innerHTML = `<span class="day-num">${day}</span>`;
