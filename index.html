@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#1f3a32" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231f4d3a'/><text x='16' y='22' text-anchor='middle' font-size='16' fill='white'>A</text></svg>" />
     <title>Arbetstid</title>
-    <link rel="stylesheet" href="./styles.css?v=20261228-1" />
+    <link rel="stylesheet" href="./styles.css?v=20261228-2" />
   </head>
   <body>
     <div id="gate" class="gate">
@@ -35,7 +35,7 @@
         </div>
         <div class="balance-chip" id="balance-chip">
           <span>Saldo</span>
-          <strong id="balance-value">0 min</strong>
+          <strong id="balance-value">0 h</strong>
         </div>
         <button type="button" class="ghost" id="logout">Logga ut</button>
       </header>
@@ -51,7 +51,7 @@
           </div>
 
           <p id="live-status" class="live-status">Inte instämplad</p>
-          <p id="live-worked" class="live-worked">0 min</p>
+          <p id="live-worked" class="live-worked">0 h</p>
 
           <div class="clock-row">
             <button type="button" id="clock-btn" class="clock-btn">Stämpla in</button>
@@ -93,15 +93,15 @@
           <div class="stats">
             <article>
               <p class="eyebrow">Arbetat</p>
-              <strong id="stat-worked">0 min</strong>
+              <strong id="stat-worked">0 h</strong>
             </article>
             <article>
               <p class="eyebrow">Förväntat</p>
-              <strong id="stat-expected">0 min</strong>
+              <strong id="stat-expected">0 h</strong>
             </article>
             <article>
               <p class="eyebrow">Veckan</p>
-              <strong id="stat-week">0 min</strong>
+              <strong id="stat-week">0 h</strong>
             </article>
           </div>
           <p class="muted" id="balance-help">
@@ -191,7 +191,7 @@
         }
       };
       try {
-        await import("./app.js?v=20261228-1");
+        await import("./app.js?v=20261228-2");
       } catch (error) {
         console.error(error);
         const stale =

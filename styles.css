@@ -435,6 +435,24 @@ textarea {
   font-family: "Avenir Next", "Segoe UI", sans-serif;
 }
 
+.calendar-day .day-meta.expected {
+  color: var(--muted);
+}
+
+.calendar-day .day-meta.balance-zero {
+  color: var(--ink);
+}
+
+.calendar-day .day-meta.balance-pos {
+  color: var(--green-2);
+  font-weight: 600;
+}
+
+.calendar-day .day-meta.balance-neg {
+  color: var(--red);
+  font-weight: 600;
+}
+
 .settings-form {
   display: grid;
   gap: 0.2rem;

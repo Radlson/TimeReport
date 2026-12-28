@@ -1,28 +1,28 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm";
-import { OWNER_EMAIL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config.js?v=20261228-1";
-import { addDays, weekdayUtc, ymd } from "./holidays.js?v=20261228-1";
+import { OWNER_EMAIL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config.js?v=20261228-2";
+import { weekdayUtc, ymd } from "./holidays.js?v=20261228-2";
 import {
-  autoClockOutIso,
+  autoClockOutDurationMinutes,
+  canManualClockOut,
+  dayBalanceMinutes,
   dayIntervals,
   describeDay,
   eachDate,
   expectedMinutes,
   formatBalance,
-  formatIntervalRange,
-  formatMinutes,
+  formatHoursDecimal,
+  formatRecordHours,
   formatStockholmDate,
-  formatStockholmTime,
-  grossWorkedMinutes,
-  isoToStockholmInput,
   lunchForEntry,
   openInterval,
+  parseHoursInput,
+  recordGrossMinutes,
   runningTotals,
   sortIntervals,
-  stockholmLocalToIso,
   todayInStockholm,
   weekBounds,
   workedMinutes,
-} from "./calc.js?v=20261228-1";
+} from "./calc.js?v=20261228-2";
 
 function bind(node, event, handler, options) {
   if (node) node.addEventListener(event, handler, options);
@@ -170,12 +170,12 @@ async function applyAutoClockOuts() {
   const now = new Date();
   for (const entry of state.entries) {
     for (const interval of entry.work_intervals) {
-      if (interval.clock_out) continue;
-      const clockOut = autoClockOutIso(interval.clock_in, now);
-      if (!clockOut) continue;
+      if (interval.duration_minutes != null || !interval.started_at) continue;
+      const duration = autoClockOutDurationMinutes(interval.started_at, now);
+      if (duration == null) continue;
       const { data, error } = await supabase
         .from("work_intervals")
-        .update({ clock_out: clockOut, auto_clocked_out: true })
+        .update({ duration_minutes: duration, auto_closed: true })
         .eq("id", interval.id)
         .select("*")
         .maybeSingle();
@@ -243,7 +243,7 @@ async function startInterval(workDate) {
     .insert({
       entry_id: day.id,
       user_id: state.session.user.id,
-      clock_in: new Date().toISOString(),
+      started_at: new Date().toISOString(),
       sort_index: sortIndex,
     })
     .select("*")
@@ -255,10 +255,15 @@ async function startInterval(workDate) {
 async function closeOpenInterval(workDate) {
   const day = entriesByDate()[workDate];
   const active = openInterval(day);
-  if (!active) return;
+  if (!active?.started_at) return;
+  const now = new Date();
+  if (!canManualClockOut(active, now)) {
+    throw new Error("Pass äldre än 12 timmar avslutas automatiskt.");
+  }
+  const duration_minutes = recordGrossMinutes(active, now);
   const { data, error } = await supabase
     .from("work_intervals")
-    .update({ clock_out: new Date().toISOString(), auto_clocked_out: false })
+    .update({ duration_minutes, auto_closed: false })
     .eq("id", active.id)
     .select("*")
     .maybeSingle();
@@ -278,12 +283,12 @@ function renderIntervalList(container, entry, now, { compact = false } = {}) {
   }
   intervals.forEach((interval, index) => {
     const item = document.createElement("li");
-    if (!interval.clock_out) item.classList.add("open");
+    if (interval.started_at && interval.duration_minutes == null) item.classList.add("open");
     const label = document.createElement("strong");
     label.textContent = `Pass ${index + 1}`;
     const range = document.createElement("span");
-    const suffix = interval.auto_clocked_out ? " · auto" : "";
-    range.textContent = `${formatIntervalRange(interval)}${suffix}`;
+    const suffix = interval.auto_closed ? " · auto" : "";
+    range.textContent = `${formatRecordHours(interval, now)}${suffix}`;
     item.append(label, range);
     container.appendChild(item);
   });
@@ -319,15 +324,16 @@ function renderApp() {
     els.clockBtn.classList.remove("out");
     els.clockBtn.disabled = false;
   } else {
-    els.liveStatus.textContent = active.auto_clocked_out
-      ? `Utstämplad automatiskt ${formatStockholmTime(active.clock_out)}`
-      : `Instämplad ${formatStockholmTime(active.clock_in)}`;
-    els.clockBtn.textContent = active.clock_out ? "Stämpla in" : "Stämpla ut";
-    els.clockBtn.classList.toggle("out", !active.clock_out);
-    els.clockBtn.disabled = Boolean(active.clock_out);
+    const running = formatRecordHours(active, now);
+  els.liveStatus.textContent = active.auto_closed
+      ? "Pass avslutat automatiskt efter 12 h"
+      : `Pågående pass · ${running}`;
+    els.clockBtn.textContent = "Stämpla ut";
+    els.clockBtn.classList.add("out");
+    els.clockBtn.disabled = !canManualClockOut(active, now);
   }
 
-  els.liveWorked.textContent = formatMinutes(worked);
+  els.liveWorked.textContent = `${formatHoursDecimal(worked)} h`;
   els.intervalCount.textContent = intervals.length ? `${intervals.length} pass` : "";
   renderIntervalList(els.todayIntervals, entry, now, { compact: true });
   els.lunchToday.value = String(lunch);
@@ -340,8 +346,8 @@ function renderApp() {
   });
 
   els.balanceValue.textContent = formatBalance(totals.balance);
-  els.statWorked.textContent = formatMinutes(totals.worked);
-  els.statExpected.textContent = formatMinutes(totals.expected);
+  els.statWorked.textContent = `${formatHoursDecimal(totals.worked)} h`;
+  els.statExpected.textContent = `${formatHoursDecimal(totals.expected)} h`;
 
   const { monday, sunday } = weekBounds(today);
   let weekWorked = 0;
@@ -353,10 +359,10 @@ function renderApp() {
     const item = document.createElement("li");
     const info = describeDay(dateStr);
     if (info.kind === "holiday" || info.kind === "sunday") item.classList.add("holiday");
-    item.innerHTML = `<span>${formatStockholmDate(dateStr, { weekday: "short", month: "short" })}</span><span>${info.label || ""}</span><strong>${formatMinutes(minutes)}</strong>`;
+    item.innerHTML = `<span>${formatStockholmDate(dateStr, { weekday: "short", month: "short" })}</span><span>${info.label || ""}</span><strong>${formatHoursDecimal(minutes)} h</strong>`;
     els.weekList.appendChild(item);
   }
-  els.statWeek.textContent = formatMinutes(weekWorked);
+  els.statWeek.textContent = `${formatHoursDecimal(weekWorked)} h`;
 
   els.weeklyHours.value = state.settings.weekly_hours;
   els.weekdayHours.value = state.settings.weekday_hours;
@@ -393,32 +399,60 @@ function renderCalendar(now) {
     if (info.kind === "saturday" || info.kind === "sunday") button.classList.add("weekend");
     if (info.kind === "holiday" || info.kind === "sunday") button.classList.add("holiday");
     const entry = entriesByDate()[dateStr];
-    const minutes = workedMinutes(entry, now, state.settings.lunch_default_minutes);
+    const records = dayIntervals(entry);
+    const hasRecords = records.length > 0;
     const expected = expectedMinutes(dateStr, state.settings);
-  const passCount = dayIntervals(entry).length;
-    button.innerHTML = `<span class="day-num">${day}</span><span class="day-meta">${info.label || (minutes ? formatMinutes(minutes) : expected ? `${state.settings.weekday_hours} h` : "")}</span>`;
-    if (minutes && info.label) {
-      button.querySelector(".day-meta").textContent = `${info.label} · ${formatMinutes(minutes)}`;
-    } else if (minutes) {
-      button.querySelector(".day-meta").textContent = formatMinutes(minutes);
-    } else if (passCount) {
-      button.querySelector(".day-meta").textContent = `${passCount} pass`;
+    const expectedHours = Number(state.settings.weekday_hours);
+    const meta = document.createElement("span");
+    meta.className = "day-meta";
+
+    if (!hasRecords) {
+      if (expected > 0) {
+        meta.classList.add("expected");
+        meta.textContent = `${formatHoursDecimal(expected)} h`;
+      } else if (info.label) {
+        meta.textContent = info.label;
+      }
+    } else if (dateStr <= today) {
+      const balance = dayBalanceMinutes(dateStr, entry, state.settings, now);
+      meta.textContent = `${formatHoursDecimal(balance, { signed: true })} h`;
+      if (balance > 0) meta.classList.add("balance-pos");
+      else if (balance < 0) meta.classList.add("balance-neg");
+      else meta.classList.add("balance-zero");
+    } else {
+      const worked = workedMinutes(entry, now, state.settings.lunch_default_minutes);
+      meta.textContent = `${formatHoursDecimal(worked)} h`;
     }
+
+    button.innerHTML = `<span class="day-num">${day}</span>`;
+    button.appendChild(meta);
     button.addEventListener("click", () => openEditor(dateStr));
     els.calendarGrid.appendChild(button);
   }
 }
 
-function newEditorInterval(dateStr, existing = null) {
+function hoursFromRecord(record, now = new Date()) {
+  if (record.duration_minutes != null) {
+    return formatHoursDecimal(record.duration_minutes);
+  }
+  if (record.started_at && record.duration_minutes == null) {
+    return "";
+  }
+  return "";
+}
+
+function newEditorInterval(existing = null, now = new Date()) {
   if (existing) {
+    const open = Boolean(existing.started_at && existing.duration_minutes == null);
     return {
       id: existing.id,
-      clock_in: isoToStockholmInput(existing.clock_in).time,
-      clock_out: existing.clock_out ? isoToStockholmInput(existing.clock_out).time : "",
-      auto_clocked_out: existing.auto_clocked_out,
+      started_at: existing.started_at,
+      open,
+      hours: open ? "" : hoursFromRecord(existing, now),
+      auto_closed: existing.auto_closed,
     };
   }
-  return { id: null, clock_in: "", clock_out: "", auto_clocked_out: false };
+  return { id: null, started_at: null, open: false, hours: "", auto_closed: false };
 }
 
 function renderEditorIntervals(dateStr) {
@@ -426,10 +460,11 @@ function renderEditorIntervals(dateStr) {
   state.editingIntervals.forEach((interval, index) => {
     const row = document.createElement("div");
     row.className = "interval-row";
+    const openHint = interval.open ? '<span class="muted">pågår</span>' : "";
     row.innerHTML = `
       <div class="interval-row-fields">
-        <label><span>In</span><input type="time" data-field="clock_in" value="${interval.clock_in || ""}" /></label>
-        <label><span>Ut</span><input type="time" data-field="clock_out" value="${interval.clock_out || ""}" /></label>
+        <label><span>Timmar</span><input type="number" min="0" step="0.25" data-field="hours" value="${interval.hours}" ${interval.open ? "placeholder=\"pågår\" disabled" : ""} /></label>
+        ${openHint}
         <button type="button" class="ghost" data-action="remove">Ta bort</button>
       </div>
     `;
@@ -440,28 +475,28 @@ function renderEditorIntervals(dateStr) {
     row.querySelectorAll("input").forEach((input) => {
       input.addEventListener("change", () => {
         state.editingIntervals[index][input.dataset.field] = input.value;
-        updateEditorTotal(dateStr);
+        updateEditorTotal();
       });
     });
     els.editIntervals.appendChild(row);
   });
-  updateEditorTotal(dateStr);
+  updateEditorTotal();
 }
 
-function updateEditorTotal(dateStr) {
+function updateEditorTotal() {
   const lunch = Number(els.editLunch.value || 0);
+  const now = new Date();
   let gross = 0;
   for (const interval of state.editingIntervals) {
-    if (!interval.clock_in) continue;
-    const clockIn = stockholmLocalToIso(dateStr, interval.clock_in);
-    const clockOut = interval.clock_out ? stockholmLocalToIso(dateStr, interval.clock_out) : null;
-    if (!clockOut) continue;
-    let end = clockOut;
-    if (end < clockIn) end = stockholmLocalToIso(addDays(dateStr, 1), interval.clock_out);
-    gross += Math.max(0, new Date(end).getTime() - new Date(clockIn).getTime());
+    if (interval.open) {
+      gross += recordGrossMinutes({ started_at: interval.started_at, duration_minutes: null }, now);
+      continue;
+    }
+    const minutes = parseHoursInput(interval.hours);
+    if (minutes != null) gross += minutes;
   }
-  const net = Math.max(0, Math.round(gross / 60000) - lunch);
-  els.editTotal.textContent = `Dagens total: ${formatMinutes(net)} (lunch ${lunch} min dras en gång)`;
+  const net = Math.max(0, gross - lunch);
+  els.editTotal.textContent = `Dagens total: ${formatHoursDecimal(net)} h (lunch ${lunch} min dras en gång)`;
 }
 
 function openEditor(dateStr) {
@@ -470,7 +505,7 @@ function openEditor(dateStr) {
   const info = describeDay(dateStr);
   els.editTitle.textContent = formatStockholmDate(dateStr, { weekday: "long", day: "numeric", month: "long" });
   els.editKind.textContent = info.label || "Vardag";
-  state.editingIntervals = sortIntervals(dayIntervals(entry)).map((interval) => newEditorInterval(dateStr, interval));
+  state.editingIntervals = sortIntervals(dayIntervals(entry)).map((interval) => newEditorInterval(interval, new Date()));
   els.editLunch.value = String(entry ? lunchForEntry(entry, state.settings.lunch_default_minutes) : state.settings.lunch_default_minutes);
   els.editNotes.value = entry?.notes || "";
   renderEditorIntervals(dateStr);
@@ -488,13 +523,16 @@ async function saveLunch(minutes, overridden = true) {
   renderApp();
 }
 
+function draftHasData(draft) {
+  if (draft.open) return true;
+  if (draft.id && draft.hours !== "") return true;
+  const minutes = parseHoursInput(draft.hours);
+  return minutes != null && minutes > 0;
+}
+
 async function saveEditedDay() {
   const dateStr = state.editingDate;
-  const intervals = state.editingIntervals.filter((interval) => interval.clock_in);
-  for (const interval of intervals) {
-    if (!interval.clock_in) continue;
-    if (interval.clock_out && !interval.clock_in) throw new Error("Ange instämpling innan utstämpling.");
-  }
+  const drafts = state.editingIntervals.filter(draftHasData);
 
   const day = await updateDayMeta(dateStr, {
     lunch_minutes: Number(els.editLunch.value || 0),
@@ -504,34 +542,51 @@ async function saveEditedDay() {
 
   const keptIds = new Set();
 
-  for (let index = 0; index < intervals.length; index += 1) {
-    const draft = intervals[index];
-    const clockIn = stockholmLocalToIso(dateStr, draft.clock_in);
-    let clockOut = draft.clock_out ? stockholmLocalToIso(dateStr, draft.clock_out) : null;
-    if (clockOut && clockOut < clockIn) {
-      clockOut = stockholmLocalToIso(addDays(dateStr, 1), draft.clock_out);
+  for (let index = 0; index < drafts.length; index += 1) {
+    const draft = drafts[index];
+    let started_at = draft.started_at || null;
+    let duration_minutes = null;
+    let auto_closed = draft.auto_closed || false;
+
+    if (draft.open && !parseHoursInput(draft.hours)) {
+      duration_minutes = null;
+    } else {
+      const minutes = parseHoursInput(draft.hours);
+      if (minutes == null && draft.open) {
+        keptIds.add(draft.id);
+        continue;
+      }
+      if (minutes == null) throw new Error("Ange timmar för varje pass.");
+      duration_minutes = minutes;
+      if (!draft.open) started_at = null;
+      auto_closed = false;
     }
+
+    const payload = {
+      started_at,
+      duration_minutes,
+      auto_closed,
+      sort_index: index,
+    };
 
     if (draft.id) {
       keptIds.add(draft.id);
       const { data, error } = await supabase
         .from("work_intervals")
-        .update({ clock_in: clockIn, clock_out: clockOut, auto_clocked_out: false, sort_index: index })
+        .update(payload)
         .eq("id", draft.id)
         .select("*")
         .maybeSingle();
       if (error) throw error;
       replaceInterval(dateStr, data);
     } else {
+      if (duration_minutes == null) throw new Error("Nya pass behöver timmar.");
       const { data, error } = await supabase
         .from("work_intervals")
         .insert({
           entry_id: day.id,
           user_id: state.session.user.id,
-          clock_in: clockIn,
-          clock_out: clockOut,
-          auto_clocked_out: false,
-          sort_index: index,
+          ...payload,
         })
         .select("*")
         .maybeSingle();
@@ -554,7 +609,7 @@ async function saveEditedDay() {
     .maybeSingle();
   if (error) throw error;
 
-  if (!intervals.length && !els.editNotes.value) {
+  if (!drafts.length && !els.editNotes.value) {
     await supabase.from("time_entries").delete().eq("id", day.id);
     state.entries = state.entries.filter((row) => row.id !== day.id);
   } else {
@@ -606,7 +661,7 @@ bind(els.clockBtn, "click", async () => {
     const active = openInterval(todayEntry());
     if (!active) {
       await startInterval(today);
-    } else if (!active.clock_out) {
+    } else if (canManualClockOut(active, new Date())) {
       await closeOpenInterval(today);
     }
     await fetchAll();
@@ -690,7 +745,7 @@ bind(els.settingsForm, "submit", async (event) => {
 bind(els.editCancel, "click", () => els.editDialog?.close());
 
 bind(els.editAddInterval, "click", () => {
-  state.editingIntervals.push(newEditorInterval(state.editingDate));
+  state.editingIntervals.push(newEditorInterval());
   renderEditorIntervals(state.editingDate);
 });
 
@@ -710,7 +765,7 @@ bind(els.editDeleteDay, "click", async () => {
   renderApp();
 });
 
-bind(els.editLunch, "change", () => updateEditorTotal(state.editingDate));
+bind(els.editLunch, "change", () => updateEditorTotal());
 
 bind(els.editForm, "submit", async (event) => {
   event.preventDefault();
