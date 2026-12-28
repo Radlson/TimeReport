@@ -1,6 +1,6 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm";
-import { DEV_SKIP_AUTH, OWNER_EMAIL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config.js?v=20261228-12";
-import { weekdayUtc, ymd } from "./holidays.js?v=20261228-12";
+import { DEV_SKIP_AUTH, OWNER_EMAIL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config.js?v=20261228-13";
+import { weekdayUtc, ymd } from "./holidays.js?v=20261228-13";
 import {
   autoClockOutDurationMinutes,
   calendarDayMeta,
@@ -25,7 +25,7 @@ import {
   todayInStockholm,
   weekBounds,
   workedMinutes,
-} from "./calc.js?v=20261228-12";
+} from "./calc.js?v=20261228-13";
 
 function bind(node, event, handler, options) {
   if (node) node.addEventListener(event, handler, options);
@@ -370,7 +370,7 @@ function renderApp() {
   els.todayTitle.textContent = "Idag";
   els.dayBadge.textContent =
     kind.label || (expectedMinutes(today, state.settings) ? `Vardag · ${state.settings.weekday_hours} h` : "Ingen förväntad tid");
-  els.dayBadge.className = `badge${kind.kind === "holiday" || kind.kind === "sunday" ? " holiday" : ""}`;
+  els.dayBadge.className = `badge${kind.kind === "holiday" || kind.kind === "sunday" || kind.kind === "eve" ? " holiday" : ""}`;
 
   if (!active) {
     els.liveStatus.textContent = intervals.length ? "Inte instämplad just nu" : "Inte instämplad";
@@ -416,8 +416,18 @@ function renderApp() {
     weekWorked += minutes;
     const item = document.createElement("li");
     const info = describeDay(dateStr);
-    if (info.kind === "holiday" || info.kind === "sunday") item.classList.add("holiday");
+    if (info.kind === "holiday" || info.kind === "sunday" || info.kind === "eve") item.classList.add("holiday");
+    item.tabIndex = 0;
+    item.setAttribute("role", "button");
     item.innerHTML = `<span>${formatStockholmDate(dateStr, { weekday: "short", month: "short" })}</span><span>${info.label || ""}</span><strong>${formatHoursDecimal(minutes)} h</strong>`;
+    const openDay = () => openEditor(dateStr);
+    item.addEventListener("click", openDay);
+    item.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openDay();
+      }
+    });
     els.weekList.appendChild(item);
   }
   els.statWeek.textContent = `${formatHoursDecimal(weekWorked)} h`;
@@ -455,7 +465,7 @@ function renderCalendar(now) {
     button.className = "calendar-day";
     if (dateStr === today) button.classList.add("today");
     if (info.kind === "saturday" || info.kind === "sunday") button.classList.add("weekend");
-    if (info.kind === "holiday" || info.kind === "sunday") button.classList.add("holiday");
+    if (info.kind === "holiday" || info.kind === "sunday" || info.kind === "eve") button.classList.add("holiday");
     const entry = entriesByDate()[dateStr];
     const meta = document.createElement("span");
     meta.className = "day-meta";

@@ -1,4 +1,4 @@
-import { addDays, dayKind, isWeekend, holidayName } from "./holidays.js?v=20261228-12";
+import { addDays, dayKind, isDayOff } from "./holidays.js?v=20261228-13";
 
 export const MAX_SHIFT_MS = 12 * 60 * 60 * 1000;
 export const MAX_SHIFT_MINUTES = MAX_SHIFT_MS / 60000;
@@ -166,7 +166,7 @@ export function workedMinutes(day, now = new Date(), defaultLunch = 45) {
 
 export function expectedMinutes(dateStr, settings) {
   if (dateStr < settings.tracking_start_date) return 0;
-  if (isWeekend(dateStr) || holidayName(dateStr)) return 0;
+  if (isDayOff(dateStr)) return 0;
   return Math.round(Number(settings.weekday_hours) * 60);
 }
 

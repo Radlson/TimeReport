@@ -43,7 +43,7 @@ button {
   border-radius: 6px;
   background: var(--ink);
   color: #ffffff;
-  padding: 0.75rem 1rem;
+  padding: 0.38rem 0.7rem;
   cursor: pointer;
 }
 
@@ -229,16 +229,15 @@ textarea {
 
 .clock-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.4rem;
+  grid-template-columns: 1fr;
+  gap: 0.35rem;
 }
 
 .clock-btn,
 .manual-btn {
   width: 100%;
-  min-height: 44px;
   font-size: 0.92rem;
-  padding: 0.7rem 0.45rem;
+  padding: 0.38rem 0.7rem;
 }
 
 .manual-form {
@@ -246,13 +245,8 @@ textarea {
 }
 
 .manual-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.4rem;
-}
-
-.manual-actions button {
-  min-height: 44px;
+  display: grid;
+  gap: 0.35rem;
 }
 
 .clock-btn.out {
@@ -350,18 +344,16 @@ textarea {
 }
 
 .chip-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
+  display: grid;
+  gap: 0.35rem;
 }
 
 .chip-row button {
-  min-width: 44px;
-  min-height: 44px;
+  width: 100%;
   background: #ffffff;
   color: var(--ink);
   border: 1px solid var(--line);
-  padding: 0.45rem 0.8rem;
+  padding: 0.38rem 0.7rem;
 }
 
 .chip-row button.active {
@@ -399,6 +391,7 @@ textarea {
   gap: 0.6rem;
   padding: 0.5rem 0;
   border-bottom: 1px solid var(--line);
+  cursor: pointer;
 }
 
 .month-nav {
@@ -512,15 +505,9 @@ textarea {
 }
 
 .dialog-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.45rem;
-  flex-wrap: wrap;
+  display: grid;
+  gap: 0.35rem;
   padding-top: 0.55rem;
-}
-
-.dialog-actions button {
-  min-height: 44px;
 }
 
 @media (max-width: 959px) {
@@ -565,8 +552,7 @@ textarea {
   }
 
   .mobile-tabs button {
-    min-height: 44px;
-    padding: 0.45rem 0.15rem;
+    padding: 0.38rem 0.15rem;
     font-size: 0.78rem;
     background: #ffffff;
     color: var(--ink);
@@ -608,9 +594,8 @@ textarea {
 
   .clock-btn,
   .manual-btn {
-    min-height: 44px;
-    font-size: 0.82rem;
-    padding: 0.55rem 0.3rem;
+    font-size: 0.92rem;
+    padding: 0.38rem 0.7rem;
   }
 
   .calendar-day {

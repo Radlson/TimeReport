@@ -12,7 +12,7 @@
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <link rel="icon" href="./icons/icon-192.png" />
     <title>Arbetstid</title>
-    <link rel="stylesheet" href="./styles.css?v=20261228-12" />
+    <link rel="stylesheet" href="./styles.css?v=20261228-13" />
   </head>
   <body>
     <div id="gate" class="gate">
@@ -169,7 +169,7 @@
               <span>Spårning från</span>
               <input id="tracking-start" type="date" />
             </label>
-            <p class="muted">Tidszon: Europe/Stockholm. Röda dagar följer Lag (1989:253). Aftnar som julafton räknas som vanliga vardagar om de inte infaller på helg.</p>
+            <p class="muted">Tidszon: Europe/Stockholm. Röda dagar följer Lag (1989:253). Julafton, nyårsafton, midsommarafton och påskafton är lediga dagar.</p>
             <button type="submit">Spara inställningar</button>
           </form>
         </section>
@@ -221,7 +221,7 @@
         });
       }
       try {
-        await import("./app.js?v=20261228-12");
+        await import("./app.js?v=20261228-13");
       } catch (error) {
         console.error(error);
         const stale =

@@ -19,7 +19,7 @@ import {
   MAX_SHIFT_MS,
   parseHoursInput,
 } from "../calc.js";
-import { easterSunday, holidayName, holidaysForYear, isRedDay, isWeekend } from "../holidays.js";
+import { easterSunday, eveName, holidayName, holidaysForYear, isDayOff, isRedDay, isWeekend } from "../holidays.js";
 
 const settings = {
   tracking_start_date: "2026-12-27",
@@ -31,17 +31,24 @@ function day(intervals, lunch = { lunch_minutes: 45, lunch_overridden: true }) {
   return { ...lunch, work_intervals: intervals };
 }
 
-test("statutory holidays 2026-2027 and eves assumption", () => {
+test("statutory holidays 2026-2027 and eves as days off", () => {
   assert.equal(holidayName("2026-12-25"), "Juldagen");
   assert.equal(holidayName("2026-12-24"), null);
+  assert.equal(eveName("2026-12-24"), "Julafton");
+  assert.equal(eveName("2026-12-31"), "Nyårsafton");
+  assert.equal(eveName("2027-03-27"), "Påskafton");
+  assert.equal(eveName("2027-06-25"), "Midsommarafton");
+  assert.equal(isDayOff("2026-12-24"), true);
   assert.equal(isRedDay("2026-12-27"), true);
   assert.equal(holidaysForYear(2026).size, 13);
 });
 
-test("expected hours skip weekends and red days", () => {
+test("expected hours skip weekends, red days and eves", () => {
   assert.equal(expectedMinutes("2026-12-27", settings), 0);
   assert.equal(expectedMinutes("2026-12-28", settings), 480);
   assert.equal(expectedMinutes("2027-01-01", settings), 0);
+  assert.equal(expectedMinutes("2026-12-24", { ...settings, tracking_start_date: "2026-12-01" }), 0);
+  assert.equal(expectedMinutes("2026-12-31", { ...settings, tracking_start_date: "2026-12-01" }), 0);
 });
 
 test("multiple records sum with lunch once per day", () => {
@@ -77,6 +84,13 @@ test("worked time on red day counts fully as plus", () => {
   assert.equal(workedMinutes(redDay), 180);
   assert.equal(expectedMinutes("2027-01-01", settings), 0);
   assert.equal(dayBalanceMinutes("2027-01-01", redDay, settings), 180);
+});
+
+test("worked time on an eve counts fully as plus", () => {
+  const eve = day([{ duration_minutes: 120, sort_index: 0 }], { lunch_minutes: 0, lunch_overridden: true });
+  const eveSettings = { ...settings, tracking_start_date: "2026-12-01" };
+  assert.equal(expectedMinutes("2026-12-24", eveSettings), 0);
+  assert.equal(dayBalanceMinutes("2026-12-24", eve, eveSettings), 120);
 });
 
 test("hours decimal formatting", () => {

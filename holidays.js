@@ -1,8 +1,6 @@
 /** Swedish public holidays (allmänna helgdagar) per Lag (1989:253).
- *
- * Assumption: only statutory red days count. Eves such as julafton,
- * nyårsafton, midsommarafton and påskafton are not allmänna helgdagar
- * and keep normal weekday expectations unless they fall on a weekend.
+ * Eves julafton, nyårsafton, midsommarafton and påskafton are days off
+ * in this app: expected hours 0, worked time counts as plus.
  */
 
 const HOLIDAY_NAMES = {
@@ -119,6 +117,22 @@ export function holidayName(dateStr) {
   return cache.get(year).get(dateStr) || null;
 }
 
+export function eveName(dateStr) {
+  const year = Number(dateStr.slice(0, 4));
+  const easter = easterSunday(year);
+  const easterDate = ymd(year, easter.month, easter.day);
+  const midsummer = ymd(year, 6, saturdayBetween(year, 6, 20, 26));
+  if (dateStr === ymd(year, 12, 24)) return "Julafton";
+  if (dateStr === ymd(year, 12, 31)) return "Nyårsafton";
+  if (dateStr === addDays(easterDate, -1)) return "Påskafton";
+  if (dateStr === addDays(midsummer, -1)) return "Midsommarafton";
+  return null;
+}
+
+export function isDayOff(dateStr) {
+  return isWeekend(dateStr) || Boolean(holidayName(dateStr)) || Boolean(eveName(dateStr));
+}
+
 export function isRedDay(dateStr) {
   return weekdayUtc(dateStr) === 0 || Boolean(holidayName(dateStr));
 }
@@ -126,6 +140,8 @@ export function isRedDay(dateStr) {
 export function dayKind(dateStr) {
   const name = holidayName(dateStr);
   if (name) return { kind: "holiday", label: name };
+  const eve = eveName(dateStr);
+  if (eve) return { kind: "eve", label: eve };
   if (weekdayUtc(dateStr) === 0) return { kind: "sunday", label: "Söndag" };
   if (weekdayUtc(dateStr) === 6) return { kind: "saturday", label: "Lördag" };
   return { kind: "weekday", label: null };

@@ -13,8 +13,8 @@ Lösenordet väljs av dig i webbläsaren. Det finns inget förvalt lösenord i r
 ## Regler
 
 - 40 timmar per vecka, 8 timmar per vardag.
-- Helger och svenska röda dagar har förväntad tid 0. Arbetad tid på en röd dag räknas fullt som plus.
-- Röda dagar följer Lag (1989:253) om allmänna helgdagar. Antagande: julafton, nyårsafton, midsommarafton och påskafton är inte allmänna helgdagar.
+- Helger, svenska röda dagar och aftnarna julafton, nyårsafton, midsommarafton och påskafton har förväntad tid 0. Arbetad tid de dagarna räknas fullt som plus.
+- Röda dagar följer Lag (1989:253) om allmänna helgdagar.
 - Saldot räknas från 2026-12-27.
 - Flera tidsrader per dag (stämpla in/ut eller lägg in timmar manuellt). Lunch dras en gång per dag.
 - Stämpling lagrar starttid internt och duration vid utstämpling; tider visas som decimaltimmar (t.ex. 7,5).
