@@ -1,6 +1,6 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm";
-import { DEV_SKIP_AUTH, OWNER_EMAIL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config.js?v=20261228-14";
-import { weekdayUtc, ymd } from "./holidays.js?v=20261228-14";
+import { DEV_SKIP_AUTH, OWNER_EMAIL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config.js?v=20261228-15";
+import { weekdayUtc, ymd } from "./holidays.js?v=20261228-15";
 import {
   autoClockOutDurationMinutes,
   calendarDayMeta,
@@ -25,7 +25,7 @@ import {
   todayInStockholm,
   weekBounds,
   workedMinutes,
-} from "./calc.js?v=20261228-14";
+} from "./calc.js?v=20261228-15";
 
 function bind(node, event, handler, options) {
   if (node) node.addEventListener(event, handler, options);
