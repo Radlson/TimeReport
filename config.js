@@ -1,5 +1,5 @@
 /** Bump on deploy when static assets or module exports change (GitHub Pages cache ~10 min). */
-export const BUILD_ID = "20261228-15";
+export const BUILD_ID = "20261228-16";
 
 export const DEV_SKIP_AUTH = false;
 
