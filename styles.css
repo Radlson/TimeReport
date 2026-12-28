@@ -139,6 +139,7 @@ textarea {
 .app {
   max-width: 100%;
   padding: 1rem;
+  padding-bottom: calc(1rem + var(--keyboard-inset, 0px));
 }
 
 .topbar {
@@ -229,7 +230,7 @@ textarea {
 
 .clock-row {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 0.35rem;
 }
 
@@ -345,6 +346,7 @@ textarea {
 
 .chip-row {
   display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.35rem;
 }
 
@@ -353,7 +355,7 @@ textarea {
   background: #ffffff;
   color: var(--ink);
   border: 1px solid var(--line);
-  padding: 0.38rem 0.7rem;
+  padding: 0.38rem 0.4rem;
 }
 
 .chip-row button.active {
@@ -513,7 +515,7 @@ textarea {
 @media (max-width: 959px) {
   .app {
     min-height: 100dvh;
-    padding: 0.55rem 0.6rem 0.8rem;
+    padding: 0.55rem 0.6rem calc(0.8rem + var(--keyboard-inset, 0px));
   }
 
   .topbar {

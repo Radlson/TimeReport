@@ -1,6 +1,6 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm";
-import { DEV_SKIP_AUTH, OWNER_EMAIL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config.js?v=20261228-13";
-import { weekdayUtc, ymd } from "./holidays.js?v=20261228-13";
+import { DEV_SKIP_AUTH, OWNER_EMAIL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./config.js?v=20261228-14";
+import { weekdayUtc, ymd } from "./holidays.js?v=20261228-14";
 import {
   autoClockOutDurationMinutes,
   calendarDayMeta,
@@ -25,7 +25,7 @@ import {
   todayInStockholm,
   weekBounds,
   workedMinutes,
-} from "./calc.js?v=20261228-13";
+} from "./calc.js?v=20261228-14";
 
 function bind(node, event, handler, options) {
   if (node) node.addEventListener(event, handler, options);
@@ -935,8 +935,58 @@ function bindMobileTabs() {
   setActiveTab(state.activeTab);
 }
 
+function keyboardInset() {
+  const viewport = window.visualViewport;
+  if (!viewport) return 0;
+  return Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+}
+
+function syncKeyboardInset() {
+  document.documentElement.style.setProperty("--keyboard-inset", `${keyboardInset()}px`);
+}
+
+function revealAboveKeyboard(target) {
+  if (!target) return;
+  const run = () => {
+    syncKeyboardInset();
+    target.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const rect = target.getBoundingClientRect();
+    const visibleBottom = viewport.offsetTop + viewport.height - 8;
+    if (rect.bottom > visibleBottom) {
+      window.scrollBy(0, rect.bottom - visibleBottom);
+    }
+    if (rect.top < viewport.offsetTop + 8) {
+      window.scrollBy(0, rect.top - viewport.offsetTop - 8);
+    }
+  };
+  run();
+  setTimeout(run, 80);
+  setTimeout(run, 280);
+}
+
+function bindTodayKeyboard() {
+  const lunchBlock = document.querySelector(".lunch-block");
+  bind(els.lunchToday, "focus", () => revealAboveKeyboard(lunchBlock || els.lunchToday));
+  bind(els.todayNotes, "focus", () => {
+    revealAboveKeyboard(els.todayNotes);
+    revealAboveKeyboard(els.saveToday);
+  });
+  window.visualViewport?.addEventListener("resize", () => {
+    syncKeyboardInset();
+    if (document.activeElement === els.lunchToday) revealAboveKeyboard(lunchBlock || els.lunchToday);
+    if (document.activeElement === els.todayNotes) {
+      revealAboveKeyboard(els.todayNotes);
+      revealAboveKeyboard(els.saveToday);
+    }
+  });
+  window.visualViewport?.addEventListener("scroll", syncKeyboardInset);
+}
+
 async function init() {
   bindMobileTabs();
+  bindTodayKeyboard();
   try {
     if (DEV_SKIP_AUTH) {
       await loadOwnerId();
